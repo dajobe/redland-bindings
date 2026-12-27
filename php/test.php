@@ -60,13 +60,14 @@ librdf_free_parser($parser);
 $query = librdf_new_query($world, 'sparql', null, "PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c ?d WHERE { ?a dc:title ?c . OPTIONAL { ?a dc:related ?d } }", null);
 print "Querying for dc:titles:\n";
 $results=librdf_model_query_execute($model, $query);
-$count=1;
-while($results && !librdf_query_results_finished($results)) {
+$count=0;
+while($results !== null && !librdf_query_results_finished($results)) {
+  $count++;
   print "result $count: {\n";
   for ($i=0; $i < librdf_query_results_get_bindings_count($results); $i++)
   {
     $val=librdf_query_results_get_binding_value($results, $i);
-    if ($val)
+    if ($val !== null)
       $nval=librdf_node_to_string($val);
     else
       $nval='(unbound)';
@@ -74,15 +75,14 @@ while($results && !librdf_query_results_finished($results)) {
   }
   print "}\n";
   librdf_query_results_next($results);
-  $count++;
 }
-if ($results)
+if ($results !== null)
   print "Returned $count results\n";
 $results=null;
 
 print "\nExecuting query again\n";
 $results=librdf_model_query_execute($model, $query);
-if ($results) {
+if ($results !== null) {
   $str=librdf_query_results_to_string($results, null, null);
   print "Query results serialized to an XML string size ".strlen($str)." bytes\n";
 } else
