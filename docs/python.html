@@ -11,7 +11,7 @@
 <h2>Installing the Redland Python interface</h2>
 
 <p>This is built if <tt>--with-python</tt> is given to the configure
-line, or <tt>--with-python=python2.3</tt> to use a particular python
+line, or <tt>--with-python=python3.13</tt> to use a particular python
 version/program.  The standard 'make' at the top level will build it.</p>
 
 <p>You can also compile the python interface by hand as follows:</p>
@@ -20,7 +20,7 @@ version/program.  The standard 'make' at the top level will build it.</p>
   cd python
   make
 
-  # optional - runs the pyunit tests
+  # optional - runs the tests
   make check
 </pre>
 
@@ -39,13 +39,19 @@ you like by setting the <code>DESTDIR</code> as follows:</p>
   $ make install DESTDIR=/path/to/wherever
 </pre>
 
-<p>although you will likely need let python know about this area
-either by the <code>PYTHONPATH</code> environment variable or some
-other mechanism.  The shared library that provides the interface
-<code>Redland.so</code> (or similar name) will also be installed and
-the system will not find it unless that directory is pointed at.
+<p>although you will likely need to let python know about this area,
+such as with the <code>PYTHONPATH</code> environment variable.  It must
+name the directory below <code>DESTDIR</code> that contains the three
+installed files: <code>RDF.py</code>, <code>Redland.py</code> and the
+shared library that provides the interface, which has a name like
+<code>_Redland.so</code> or
+<code>_Redland.cpython-313-x86_64-linux-gnu.so</code>.
+</p>
+
+<p>If the Redland C library is not installed where the system looks for
+shared libraries, you will also need to tell the system where it is.
 This is system specific but the choices are setting environment
-variables <code>DYLD_LIBRARY_PATH</code> (OSX),
+variables <code>DYLD_LIBRARY_PATH</code> (macOS),
 <code>LD_LIBRARY_PATH</code> (everyone else) or editing the
 <code>/etc/ld.so.conf</code> file (Linux, others?).  See your system
 documentation or manual pages about shared library linking such as
@@ -53,45 +59,50 @@ documentation or manual pages about shared library linking such as
 </p>
 
 
-<p>The python interface for Redland is mature and requires Python 2.3
-(preferred) or 2.2.  It has been tested with the following
-versions:</p>
+<p>The python interface for Redland requires Python 2.7, or Python 3.3 or
+newer.  It has been tested with the following versions:</p>
 
 <blockquote>
-2.3.3 on Linux/x86<br />
-2.3.3 on FreeBSD/x86<br />
-2.3 on OSX/PPC<br />
-2.2 on Linux/x86
+3.15 on Fedora Linux/x86_64<br />
+3.14, 3.13 and 3.11 on Debian Linux/x86_64<br />
+3.10 and 2.7 on Ubuntu Linux/x86_64
 </blockquote>
 
 
 
 <h2>Testing the Redland Python interface</h2>
 
-<p>If you did the install above, run the python example program with:</p>
+<p>After building the interface, run the tests in the <em>python</em>
+directory of the source tree with:</p>
 <pre>
-  python example.py
+  make check
 </pre>
-<p>(Using the same chosen earlier)</p>
+<p>Some of the tests store data with Berkeley DB, so they fail if Redland
+was built without it.</p>
 
-<p>Otherwise, to run it in the source tree you need to find out the
-architecture-specific sub-directory it created in the <em>build</em>
-directory such as <em>build/lib.linux-i686-2.2</em> and run it with:</p>
+<p>Run the python example program in the same directory with:</p>
 <pre>
-  PYTHONPATH=build/lib.linux-i686-2.3 python example.py
+  python3 example.py
 </pre>
+<p>(Using the same python chosen earlier)</p>
 
 <p>and the result should be:</p>
 <pre>
-  found statement: {[http://www.dajobe.org/], [http://purl.org/dc/elements/1.1/creator], "Dave Beckett"}
+  found statement: &lt;http://www.dajobe.org/&gt; &lt;http://purl.org/dc/elements/1.1/creator&gt; "Dave Beckett"
   Parsing URI (file) ../data/dc.rdf
   Parsing added 3 statements
   Printing all statements
-  Statement: {[http://www.dajobe.org/], [http://purl.org/dc/elements/1.1/description], "The generic home page of Dave Beckett."}
-  Statement: {[http://www.dajobe.org/], [http://purl.org/dc/elements/1.1/title], "Dave Beckett's Home Page"}
-  Statement: {[http://www.dajobe.org/], [http://purl.org/dc/elements/1.1/creator], "Dave Beckett"}
-  Statement: {[http://www.dajobe.org/], [http://purl.org/dc/elements/1.1/creator], "Dave Beckett"}
+  Statement: &lt;http://www.dajobe.org/&gt; &lt;http://purl.org/dc/elements/1.1/description&gt; "The generic home page of Dave Beckett."
+  Statement: &lt;http://www.dajobe.org/&gt; &lt;http://purl.org/dc/elements/1.1/title&gt; "Dave Beckett's Home Page"
+  Statement: &lt;http://www.dajobe.org/&gt; &lt;http://purl.org/dc/elements/1.1/creator&gt; "Dave Beckett"
+  Querying for dc:titles:
+  {
+    a = http://www.dajobe.org/
+    c = Dave Beckett's Home Page
+  }
   Writing model to test-out.rdf as rdf/xml
+  Serialized to ntriples as a string size 292 bytes
+  Done
 </pre>
 
 

@@ -228,12 +228,12 @@ class Node(object):
     node7=RDF.Node(node5)
   ...
 
-    print node2
-    if node7.is_resource():
-      print "Resource with URI", node7.uri
+    print(node2)
+    if node4.is_resource():
+      print("Resource with URI", node4.uri)
 
-    if node5.is_blank():
-      print "Resource with blank node name ", node5.blank_identifier
+    if node6.is_blank():
+      print("Resource with blank node name", node6.blank_identifier)
 
   """
 
@@ -462,9 +462,9 @@ class Statement(object):
     statement2 = RDF.Statement(statement = statement1)
 
     if statement2.subject.is_resource():
-      print "statement2 subject is URI ",statement2.subject.uri
+      print("statement2 subject is URI", statement2.subject.uri)
 
-    statement.object = Node("hello, world")
+    statement2.object = RDF.Node("hello, world")
   """
 
   def __init__(self, subject = None, predicate = None,
@@ -636,7 +636,7 @@ class Model(object):
   model:
 
     for statement in model:
-      print statement
+      print(statement)
 
   Models have other aspects of sequence types.  The following also works:
 
@@ -1135,7 +1135,7 @@ Create a model using an in-memory storage.
   def to_string(self, base_uri=None, name="", mime_type="", type_uri=None):
     """Serialize the Model to a syntax.
 
-       print model.to_string(base_uri="http://example.org/base")
+       print(model.to_string(base_uri="http://example.org/base"))
 
        If no serializer name is given, the default serializer RDF/XML is used.
    """
@@ -1192,14 +1192,14 @@ class Iterator(object):
      Iterator s or Python sequences.  If this is used, it works
      as follows:
 
-       iterator=model.get_targets_iterator(source, arc)
+       iterator=model.get_targets(source, arc)
        while not iterator.end():
          # get the current Node
          node=iterator.current()
          # do something with it
          # (it is shared; you must copy it you want to keep it)
          ...
-         iterator.next()
+         next(iterator)
        iterator=None
 
   """
@@ -1743,7 +1743,7 @@ standard configuration of Raptor.
         (This depends on what URI support raptor provides to redland)
         
           for statement in parser.parse_as_stream("http://localhost/r.rdf"):
-              print statement
+              print(statement)
     """
     if isinstance(uri, str):
       uri = Uri(string=uri)
@@ -1763,7 +1763,7 @@ standard configuration of Raptor.
         string with the required base URI or None if the parsing fails.
 
           for statement in parser.parse_string_as_stream(rdfstring, base_uri):
-              print statement
+              print(statement)
     """
     if isinstance(base_uri, str):
       base_uri = Uri(string=base_uri)
@@ -1960,17 +1960,16 @@ class Query(object):
 
   import RDF
 
-  q1 = RDF.Query("SELECT ?a ?c WHERE (?a dc:title ?c) USING dc FOR <http://purl.org/dc/elements/1.1/>")
-  q2 = RDF.Query("- - -", query_language="triples")
-  q3 = RDF.Query("select $a where ...", query_language="sparql")
+  q1 = RDF.Query("PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c WHERE { ?a dc:title ?c }")
+  q2 = RDF.Query("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }", query_language="sparql")
 
   results=q1.execute(model)
   for result in results:
-    print result['a']
-    print result['c']
+    print(result['a'])
+    print(result['c'])
 
-  for statement in q2.execute().as_stream(model):
-    print statement
+  for statement in q2.execute(model).as_stream():
+    print(statement)
 
   """
   def __init__(self, querystring, base_uri=None, query_language="sparql", query_uri=None):
