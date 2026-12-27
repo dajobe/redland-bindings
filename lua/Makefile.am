@@ -53,7 +53,7 @@ $(LUA_PACKAGE)_wrap.c: @REDLAND_SWIG@
 	swig -lua -v $(SWIG_OPTS) -module $(LUA_PACKAGE) -o $@ @REDLAND_SWIG@
 
 $(LUA_PACKAGE)_wrap.o: $(LUA_PACKAGE)_wrap.c
-	$(CC) $(DEFS) $(LUA_CFLAGS) $(SWIG_OPTS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC $(LUA_PACKAGE)_wrap.c -c -o $@
+	$(CC) $(DEFS) $(LUA_CFLAGS) $(SWIG_OPTS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC `test -f $(LUA_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(LUA_PACKAGE)_wrap.c -c -o $@
 
 $(LUA_PACKAGE).$(LUA_SO_SUFFIX): $(LUA_PACKAGE)-stamp
 $(LUA_PACKAGE)-stamp: $(LUA_PACKAGE)_wrap.o
@@ -61,6 +61,6 @@ $(LUA_PACKAGE)-stamp: $(LUA_PACKAGE)_wrap.o
 	touch $(LUA_PACKAGE)-stamp
 
 test-lua:
-	$(LUA) test.lua
+	$(LUA) $(srcdir)/test.lua
 
 check-local: test-lua

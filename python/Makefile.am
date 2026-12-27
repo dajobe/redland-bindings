@@ -27,7 +27,7 @@ swig_flags= -DSWIG_PYTHON_SILENT_MEMLEAK
 
 PYTHON_INCLUDES=@PYTHON_INCLUDES@
 
-AM_CPPFLAGS=@CPPFLAGS@ @LIBRDF_CPPFLAGS@ $(PYTHON_INCLUDES) $(swig_flags)
+AM_CPPFLAGS=-I$(top_builddir) @CPPFLAGS@ @LIBRDF_CPPFLAGS@ $(PYTHON_INCLUDES) $(swig_flags)
 AM_CFLAGS=@CFLAGS@ @LIBRDF_CPPFLAGS@ $(MEM) $(swig_flags)
 
 # This module needs Rasqal and Raptor symbols
@@ -74,8 +74,8 @@ Redland.py: $(PYTHON_PACKAGE)_wrap.c
 	  $(MAKE) $(PYTHON_PACKAGE)_wrap.c; \
 	fi
 
-$(PYTHON_PACKAGE)_wrap.so: $(srcdir)/$(PYTHON_PACKAGE)_wrap.c
-	$(CC) $(DEFS) $(SWIG_OPTS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC $(srcdir)/$(PYTHON_PACKAGE)_wrap.c -c -o $@
+$(PYTHON_PACKAGE)_wrap.so: $(PYTHON_PACKAGE)_wrap.c
+	$(CC) $(DEFS) $(SWIG_OPTS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC `test -f $(PYTHON_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(PYTHON_PACKAGE)_wrap.c -c -o $@
 
 $(PYTHON_FULL_DYLIB): $(PYTHON_PACKAGE)-stamp
 $(PYTHON_PACKAGE)-stamp: $(PYTHON_PACKAGE)_wrap.so
@@ -85,8 +85,8 @@ $(PYTHON_PACKAGE)-stamp: $(PYTHON_PACKAGE)_wrap.so
 install-pythonDATA: $(python_DATA)
 	$(mkinstalldirs) $(DESTDIR)$(pythondir)
 	$(INSTALL_PROGRAM) $(PYTHON_FULL_DYLIB) $(DESTDIR)$(pythondir)/$(PYTHON_FULL_DYLIB)
-	$(INSTALL_DATA) RDF.py $(DESTDIR)$(pythondir)/RDF.py
-	$(INSTALL_DATA) Redland.py $(DESTDIR)$(pythondir)/Redland.py
+	$(INSTALL_DATA) $(srcdir)/RDF.py $(DESTDIR)$(pythondir)/RDF.py
+	$(INSTALL_DATA) `test -f Redland.py || echo '$(srcdir)/'`Redland.py $(DESTDIR)$(pythondir)/Redland.py
 
 uninstall-pythonDATA: $(python_DATA)
 	rm -f $(DESTDIR)$(pythondir)/$(PYTHON_FULL_DYLIB) $(DESTDIR)$(pythondir)/RDF.{py,pyc} $(DESTDIR)$(pythondir)/Redland.{py,pyc}
@@ -97,13 +97,13 @@ clean-local:
 check-local: unittest-python test-python
 
 test-python: $(PYTHON_FULL_DYLIB)
-	PYTHONPATH=. \
+	PYTHONPATH=.:$(srcdir) \
 	  $(RUN)$(PYTHON) $(srcdir)/test/test.py
 
 unittest-python: $(PYTHON_FULL_DYLIB)
-	PYTHONPATH=. \
+	PYTHONPATH=.:$(srcdir) \
 	  $(RUN)$(PYTHON) $(srcdir)/redlandtest.py
 
 RDF.html: RDF.py $(PYTHON_FULL_DYLIB)
-	PYTHONPATH=. \
+	PYTHONPATH=.:$(srcdir) \
 	  $(RUN)$(PYTHON) -c 'import pydoc; pydoc.cli()' -w RDF

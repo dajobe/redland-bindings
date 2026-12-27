@@ -61,12 +61,12 @@ RUN=@REDLAND_RUN@
 
 SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_TYPES_I
 
-$(srcdir)/$(RUBY_PACKAGE)_wrap.c: @REDLAND_SWIG@ redland-pre.i redland-types.i
+$(RUBY_PACKAGE)_wrap.c: @REDLAND_SWIG@ redland-pre.i redland-types.i
 	swig -v -ruby $(SWIG_OPTS) -module $(RUBY_PACKAGE) -o $@ @REDLAND_SWIG@
 
 # -UHAVE_CONFIG_H to stop ruby trying to include config.h which won't exist
-$(RUBY_PACKAGE)_wrap.o: $(srcdir)/$(RUBY_PACKAGE)_wrap.c
-	$(CC) $(DEFS) $(SWIG_OPTS) -UHAVE_CONFIG_H $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC $(RUBY_PACKAGE)_wrap.c -c -o $@
+$(RUBY_PACKAGE)_wrap.o: $(RUBY_PACKAGE)_wrap.c
+	$(CC) $(DEFS) $(SWIG_OPTS) -UHAVE_CONFIG_H $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC `test -f $(RUBY_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(RUBY_PACKAGE)_wrap.c -c -o $@
 
 
 $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX): $(RUBY_PACKAGE)-stamp
@@ -79,11 +79,11 @@ check-local: test-ruby
 test-ruby: test-simple test-example
 
 test-simple: $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX) $(srcdir)/example.rb
-	$(RUN)$(RUBY) -I. -Ilib \
+	$(RUN)$(RUBY) -I. -I$(srcdir)/lib \
 	  $(srcdir)/test.rb file:$(srcdir)/../data/dc.rdf raptor
 
 test-example: $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX) $(srcdir)/example.rb
-	$(RUN)$(RUBY) -I. -Ilib \
+	$(RUN)$(RUBY) -I. -I$(srcdir)/lib \
 	  $(srcdir)/example.rb file:$(srcdir)/../data/dc.rdf raptor
 
 docs: $(RDOC_STAMP)

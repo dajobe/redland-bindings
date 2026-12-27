@@ -659,6 +659,14 @@ ruby/lib/rdf/redland/Makefile
 ruby/lib/rdf/redland/schemas/Makefile
 data/Makefile
 ])
+dnl The tests read these by paths relative to the build directory
+AC_CONFIG_LINKS([data/dc.nt:data/dc.nt
+data/dc.rdf:data/dc.rdf
+data/dc.ttl:data/dc.ttl
+ruby/test/ical.rdf:ruby/test/ical.rdf
+ruby/test/one.nt:ruby/test/one.nt
+ruby/test/triples.rdf:ruby/test/triples.rdf
+])
 AC_CONFIG_FILES([redland-bindings.spec])
 AC_CONFIG_FILES([perl/lib/RDF/Redland.pm])
 

@@ -40,7 +40,7 @@ check-ruby: ../$(RUBY_PACKAGE)-stamp $(RUBY_TEST_FILES)
 	$(ECHO) "Testing Ruby"; \
 	for test in $(RUBY_TEST_FILES); do \
 	  $(ECHO) $(ECHO_N) "Checking $$test $(ECHO_C)"; \
-	  arg="-I.. -I../lib"; \
+	  arg="-I.. -I$(srcdir)/../lib"; \
 	  $(RUBY) $$arg $(srcdir)/$$test; \
 	  status=$$?; \
 	  if test $$status != 0 -a $$status != 2 ; then \
