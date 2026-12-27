@@ -472,6 +472,35 @@ for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
             self.assertTrue(isinstance(new, NS))
             self.assertEqual(new.name, node)
 
+    def testModelsOnOneStorage(self):
+        for storage in ("RDF.MemoryStorage()",
+                        "RDF.HashStorage('h', options=\"hash-type='memory'\")"):
+            for first, second in (("m1", "m2"), ("m2", "m1")):
+                self.run_program("""
+storage = %s
+m1 = model(storage)
+m2 = RDF.Model(storage)
+m2.append(RDF.Statement(uri("s"), uri("p"), "m2"))
+assert m1.size() == m2.size() == 4
+del %s
+gc.collect()
+%s.append(RDF.Statement(uri("s"), uri("p"), "last"))
+assert len(list(%s.as_stream())) == 5
+del %s, storage
+""" % (storage, first, second, second, second))
+
+    def testModelReplacedOnStorage(self):
+        self.run_program("""
+storage = RDF.MemoryStorage()
+m = model(storage)
+m = RDF.Model(storage)
+assert m.size() == 3
+del m
+m = model(storage)
+assert m.size() == 3
+del m, storage
+""")
+
 
 if __name__ == '__main__':
     unittest.main()

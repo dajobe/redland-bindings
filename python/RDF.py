@@ -714,6 +714,9 @@ Copy an existing model m1, copying the underlying Storage of m1
 
   m2 = RDF.Model(model = m1)
 
+Several Models can be created on one Storage.  They share the same
+statements.
+
 Create a model using an in-memory storage.
 
   m3 = RDF.Model()
@@ -728,13 +731,19 @@ Create a model using an in-memory storage.
     if storage is None:
       storage = MemoryStorage()
 
-    if 'options_string' in args:
+    copying = 'model' in args
+
+    if storage._model is not None and not copying:
+      # A librdf storage can only be opened by one librdf model at a
+      # time, so all the Models of a Storage share that one.
+      self._model=storage._model
+    elif 'options_string' in args:
       self._model=Redland.librdf_new_model(_world._world, storage._storage,
         args['options_string'])
     elif 'options_hash' in args:
       self._model=Redland.librdf_new_model_with_options( _world._world,
         storage._storage, args['options_hash'].hash)
-    elif 'model' in args:
+    elif copying:
       self._model=Redland.librdf_new_model_from_model(storage._storage,
                                                      args['model']._model)
     else:
@@ -746,6 +755,9 @@ Create a model using an in-memory storage.
     else:
       # keep a reference around so storage object is destroyed after this
       self._storage=storage
+      if not copying:
+        storage._model=self._model
+        storage._model_users+=1
 
   def __iter__(self):
     return self.as_stream().__iter__()
@@ -755,6 +767,12 @@ Create a model using an in-memory storage.
     if _debug:
       print("Destroying RDF.Model")
     if self._model:
+      storage = self._storage
+      if self._model is storage._model:
+        storage._model_users-=1
+        if storage._model_users > 0:
+          return
+        storage._model=None
       Redland.librdf_free_model(self._model)
 
   def __len__(self):
@@ -1488,6 +1506,11 @@ class Storage(_Wrapper):
   HashStorage in preference to this class.
 
   """
+
+  # The librdf model that has this storage open, and the number of Model
+  # objects using it.
+  _model = None
+  _model_users = 0
 
   def __init__(self, **args):
     """Create an RDF Storage (constructor).
