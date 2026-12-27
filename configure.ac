@@ -56,7 +56,7 @@ LT_INIT
 AC_CHECK_PROGS(TAR, gnutar gtar tar)
 
 AC_CHECK_PROGS(LUA, lua)
-AC_CHECK_PROGS(PYTHON, python)
+AC_CHECK_PROGS(PYTHON, python python3)
 AC_CHECK_PROGS(PERL, perl)
 AC_CHECK_PROGS(PHP, php)
 AC_CHECK_PROGS(RUBY, ruby)
@@ -269,6 +269,9 @@ if test "X$PYTHON_VERSION" != X; then
   fi
 fi
 AC_MSG_RESULT($with_python $PYTHON_VERSION)
+if test $with_python = yes && test "X$PYTHON_VERSION" = X; then
+  AC_MSG_ERROR(Python API enabled but no working Python found - use --with-python=PYTHON to set the command)
+fi
 AC_SUBST(PYTHON_VERSION)
 
 if test "X$PYTHON" != X; then
