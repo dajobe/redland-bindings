@@ -53,7 +53,10 @@ if MAINTAINER_MODE
 # Create some text files from HTML sources
 LYNX=lynx
 
-HTML_TO_TEXT=TERM=vt100 $(LYNX) -dump $< | sed -e 's,file://localhost.*bindings/,,' > $@
+# Leaves the old file alone when lynx is missing or fails
+HTML_TO_TEXT=TERM=vt100 $(LYNX) -dump $< > $@.tmp && \
+sed -e 's,file://localhost.*bindings/,,' $@.tmp > $@; \
+status=$$?; rm -f $@.tmp; exit $$status
 
 SUFFIXES = .html .txt
 

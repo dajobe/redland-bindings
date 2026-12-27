@@ -98,6 +98,6 @@ clean-local:
 	rm -rf pod2htm*
 
 README: README.html
-	$(LYNX) $(LYNXARGS) $< > $@
+	$(LYNX) $(LYNXARGS) $< > $@ || { rm -f $@; exit 1; }
 
 @SET_MAKE@
