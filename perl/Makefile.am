@@ -68,8 +68,18 @@ SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I
 $(PERL_CORE_PACKAGE)_wrap.c lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm : @REDLAND_SWIG@ redland-pre.i redland-post.i redland-decl.i
 	swig -v -perl5 $(SWIG_OPTS) -module $(PERL_FULL_CORE_PACKAGE) -o $(PERL_CORE_PACKAGE)_wrap.c $(REDLAND_SWIG) && mv $(PERL_CORE_PACKAGE).pm lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 
+# MakeMaker needs the sources in the current directory so when building
+# elsewhere, link to those that were not generated here.
+PERL_LINK_FILES=cd $(srcdir) && \
+ls Makefile.PL MANIFEST *_wrap.c lib/RDF/Redland/*.pm t/*.t 2>/dev/null
+
 $(PERL_MAKEFILE): $(srcdir)/Makefile.PL lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
-	VERSION=$(VERSION) LDFLAGS="$(AM_LDFLAGS)" CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" SWIG="$(REDLAND_SWIG)" $(PERL) $(srcdir)/Makefile.PL $(PERL_MAKEMAKER_ARGS)
+	@if test "$(srcdir)" != .; then \
+	  for file in `$(PERL_LINK_FILES)`; do \
+	    test -r $$file || $(LN_S) $(abs_srcdir)/$$file $$file; \
+	  done; \
+	fi
+	VERSION=$(VERSION) LDFLAGS="$(AM_LDFLAGS)" CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" SWIG="$(REDLAND_SWIG)" $(PERL) Makefile.PL $(PERL_MAKEMAKER_ARGS)
 
 -perl install-perl: $(PERL_MAKEFILE)
 	@target=`echo $@ | sed -e 's/-perl//'`; \
@@ -95,7 +105,13 @@ check-local: build-perl-stamp test-perl
 
 # Perl make clean leaves the old makefile around
 clean-local:
-	rm -rf blib $(PERL_MAKEFILE) $(PERL_MAKEFILE).old build-perl-stamp
+	rm -rf blib $(PERL_MAKEFILE) $(PERL_MAKEFILE).old build-perl-stamp \
+	  MYMETA.json MYMETA.yml
+	@if test "$(srcdir)" != .; then \
+	  for file in `$(PERL_LINK_FILES)`; do \
+	    if test -h $$file; then rm -f $$file; fi; \
+	  done; \
+	fi
 
 # See this is the fake bit
 install-fakeDATA: install-perl
