@@ -22,6 +22,8 @@
 
 # adapted from http://blog.literarymachine.net/?p=5
 
+from __future__ import print_function
+
 import RDF
  
 # Create a new MySQL storage. The second parameter is NOT the
@@ -47,7 +49,7 @@ if model is None:
 
 test_file='../data/dc.rdf'
 
-print "Parsing URI (file)", test_file
+print("Parsing URI (file)", test_file)
 uri=RDF.Uri(string="file:"+test_file)
 
 parser=RDF.Parser('raptor')
@@ -59,19 +61,19 @@ for s in parser.parse_as_stream(uri,uri):
   model.add_statement(s)
   count=count+1
 
-print "Parsing added",count,"statements"
+print("Parsing added", count, "statements")
 
-print "Printing all statements"
+print("Printing all statements")
 for s in model.as_stream():
-  print "Statement:",s
+  print("Statement:", s)
 
 q = RDF.Query("PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c WHERE {?a dc:title ?c}")
-print "Querying for dc:titles:"
+print("Querying for dc:titles:")
 for result in q.execute(model):
-  print "{"
+  print("{")
   for k in result:
-    print "  "+k+" = "+str(result[k])
-  print "}"
+    print("  "+k+" = "+str(result[k]))
+  print("}")
 
-print "Done"
+print("Done")
 

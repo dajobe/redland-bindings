@@ -20,6 +20,8 @@
 # 
 #
 
+from __future__ import print_function
+
 import RDF
 
 storage=RDF.Storage(storage_name="hashes",
@@ -44,11 +46,11 @@ model.add_statement(statement)
 
 # Match against an empty statement - find everything
 for s in model.find_statements(RDF.Statement()):
-  print "found statement:",s
+  print("found statement:", s)
 
 test_file='../data/dc.rdf'
 
-print "Parsing URI (file)", test_file
+print("Parsing URI (file)", test_file)
 uri=RDF.Uri(string="file:"+test_file)
 
 parser=RDF.Parser('raptor')
@@ -60,27 +62,27 @@ for s in parser.parse_as_stream(uri,uri):
   model.add_statement(s)
   count=count+1
 
-print "Parsing added",count,"statements"
+print("Parsing added", count, "statements")
 
-print "Printing all statements"
+print("Printing all statements")
 for s in model.as_stream():
-  print "Statement:",s
+  print("Statement:", s)
 
 q = RDF.Query("PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c WHERE {?a dc:title ?c}")
-print "Querying for dc:titles:"
+print("Querying for dc:titles:")
 for result in q.execute(model):
-  print "{"
+  print("{")
   for k in result:
-    print "  "+k+" = "+str(result[k])
-  print "}"
+    print("  "+k+" = "+str(result[k]))
+  print("}")
 
-print "Writing model to test-out.rdf as rdf/xml"
+print("Writing model to test-out.rdf as rdf/xml")
 
 # Use any rdf/xml parser that is available
 serializer=RDF.Serializer()
 serializer.set_namespace("dc", RDF.Uri("http://purl.org/dc/elements/1.1/"))
 serializer.serialize_model_to_file("test-out.rdf", model)
 
-print "Serialized to ntriples as a string size",len(model.to_string(name="ntriples", base_uri="http://example.org/base#")),"bytes"
+print("Serialized to ntriples as a string size", len(model.to_string(name="ntriples", base_uri="http://example.org/base#")), "bytes")
 
-print "Done"
+print("Done")

@@ -22,6 +22,8 @@
 
 # adapted from http://blog.literarymachine.net/?p=5
 
+from __future__ import print_function
+
 import RDF
  
 # Create a new MySQL storage. The second parameter is NOT the
@@ -45,16 +47,16 @@ model=RDF.Model(storage)
 if model is None:
   raise Exception("new RDF.model failed")
 
-print "Printing all statements"
+print("Printing all statements")
 for s in model.as_stream():
-  print "Statement:",s
+  print("Statement:", s)
 
 q = RDF.Query("PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c WHERE {?a dc:title ?c}")
-print "Querying for dc:titles:"
+print("Querying for dc:titles:")
 for result in q.execute(model):
-  print "{"
+  print("{")
   for k in result:
-    print "  "+k+" = "+str(result[k])
-  print "}"
+    print("  "+k+" = "+str(result[k]))
+  print("}")
 
-print "Done"
+print("Done")
