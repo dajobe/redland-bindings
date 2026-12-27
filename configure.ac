@@ -593,6 +593,14 @@ AC_SUBST(REDLAND_RUN)
 REDLAND_SWIG=`$PKG_CONFIG redland --variable=swig`
 AC_SUBST(REDLAND_SWIG)
 
+dnl Only remake existing SWIG outputs for a newer redland in maintainer
+dnl mode, so that building a release does not need SWIG.
+REDLAND_SWIG_DEPS=
+if test "$USE_MAINTAINER_MODE" = yes; then
+  REDLAND_SWIG_DEPS=$REDLAND_SWIG
+fi
+AC_SUBST(REDLAND_SWIG_DEPS)
+
 LIBRDF_CPPFLAGS="$LIBRDF_CPPFLAGS `$PKG_CONFIG redland --cflags`"
 LIBRDF_LDFLAGS="$LIBRDF_LDFLAGS `$PKG_CONFIG redland --libs`"
 

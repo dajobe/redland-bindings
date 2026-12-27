@@ -65,7 +65,7 @@ RUN=@REDLAND_RUN@
 
 SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I
 
-$(PERL_CORE_PACKAGE)_wrap.c lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm : @REDLAND_SWIG@ redland-pre.i redland-post.i redland-decl.i
+$(PERL_CORE_PACKAGE)_wrap.c lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm : @REDLAND_SWIG_DEPS@ redland-pre.i redland-post.i redland-decl.i
 	swig -v -perl5 $(SWIG_OPTS) -module $(PERL_FULL_CORE_PACKAGE) -o $(PERL_CORE_PACKAGE)_wrap.c $(REDLAND_SWIG) && mv $(PERL_CORE_PACKAGE).pm lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 
 # MakeMaker needs the sources in the current directory so when building
@@ -79,7 +79,7 @@ $(PERL_MAKEFILE): $(srcdir)/Makefile.PL lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 	    test -r $$file || $(LN_S) $(abs_srcdir)/$$file $$file; \
 	  done; \
 	fi
-	VERSION=$(VERSION) LDFLAGS="$(AM_LDFLAGS)" CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" SWIG="$(REDLAND_SWIG)" $(PERL) Makefile.PL $(PERL_MAKEMAKER_ARGS)
+	VERSION=$(VERSION) LDFLAGS="$(AM_LDFLAGS)" CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" SWIG="@REDLAND_SWIG_DEPS@" $(PERL) Makefile.PL $(PERL_MAKEMAKER_ARGS)
 
 # MakeMaker adds the files listed in the .packlist under SITEARCHEXP to
 # the one it installs.  Use the .packlist in the install directory so
@@ -103,7 +103,7 @@ clean-perl realclean-perl:
 
 build-perl: -perl
 
-build-perl-stamp: @REDLAND_SWIG@
+build-perl-stamp: @REDLAND_SWIG_DEPS@
 	$(MAKE) build-perl && touch build-perl-stamp
 
 check-local: build-perl-stamp test-perl
