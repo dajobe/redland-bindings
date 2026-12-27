@@ -88,8 +88,10 @@ install-pythonDATA: $(python_DATA)
 	$(INSTALL_DATA) $(srcdir)/RDF.py $(DESTDIR)$(pythondir)/RDF.py
 	$(INSTALL_DATA) `test -f Redland.py || echo '$(srcdir)/'`Redland.py $(DESTDIR)$(pythondir)/Redland.py
 
-uninstall-pythonDATA: $(python_DATA)
-	rm -f $(DESTDIR)$(pythondir)/$(PYTHON_FULL_DYLIB) $(DESTDIR)$(pythondir)/RDF.{py,pyc} $(DESTDIR)$(pythondir)/Redland.{py,pyc}
+uninstall-pythonDATA:
+	rm -f $(DESTDIR)$(pythondir)/$(PYTHON_FULL_DYLIB) \
+	  $(DESTDIR)$(pythondir)/RDF.py $(DESTDIR)$(pythondir)/RDF.pyc \
+	  $(DESTDIR)$(pythondir)/Redland.py $(DESTDIR)$(pythondir)/Redland.pyc
 
 clean-local:
 	rm -rf __pycache__
