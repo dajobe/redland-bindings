@@ -34,36 +34,9 @@ DOC_C_FILES=$(DOC_CLASSES:%=$(srcdir)/../librdf/rdf_%.c)
 PERL_HTML_POD_FILES=$(POD_MODULES:%=pod/%.html)
 PYTHON_HTML_PYDOC_FILES=pydoc/RDF.html
 
-RUBY_FILES= model node parser query resource serializer statement	\
-store stream uri schemas/foaf schemas/owl schemas/rdfs dc util		\
-queryresults
-
-RUBY_CLASSES= FOAF DC Redland Redland/OWL Redland/Util Redland/RDFS	\
-Redland/Serializer Redland/NodeTypeError Redland/Uri			\
-Redland/HashStore Redland/Query Redland/HashOpen Redland/Parser		\
-Redland/Node Redland/Model Redland/ContextParser Redland/Stream		\
-Redland/MemoryStore Redland/Statement Redland/Literal			\
-Redland/RedlandError Redland/NodeIterator Redland/FileStore		\
-Redland/Namespace Redland/World Redland/TripleStore Redland/Resource	\
-Redland/MergedModel Redland/BNode Redland/QueryResults
-
-RUBY_HTML_SOURCE_FILES=$(RUBY_FILES:%=rdoc/rdf/redland/%_rb.html)
-RUBY_HTML_CLASS_FILES=$(RUBY_CLASSES:%=rdoc/%.html)
-
-RUBY_HTML_RDOC_FILES= \
-$(RUBY_HTML_SOURCE_FILES) \
-rdoc/rdf/redland_rb.html \
-$(RUBY_HTML_CLASS_FILES) \
-rdoc/index.html
-
-RUBY_EXTRA_RDOC_FILES= \
-rdoc/rdoc.css rdoc/rdoc-style.css \
-rdoc/js/darkfish.js rdoc/js/jquery.js rdoc/js/navigation.js rdoc/js/searcher.js \
-rdoc/js/search_index.js rdoc/js/search.js
-
 CLEANFILES=README
 
-MAINTAINERCLEANFILES=pod pydoc rdoc-dirs-stamp
+MAINTAINERCLEANFILES=pod pydoc rdoc-stamp
 
 PERL=perl
 
@@ -76,8 +49,6 @@ SUFFIXES = .html .txt .sgml .ps .pdf .pm .pod .3
 pod: $(PERL_HTML_POD_FILES)
 
 pydoc: $(PYTHON_HTML_PYDOC_FILES)
-
-rdoc: $(RUBY_HTML_RDOC_FILES) $(RUBY_EXTRA_RDOC_FILES)
 
 .html.txt:
 	$(LYNX) $(LYNXARGS) $< > $@
@@ -102,22 +73,21 @@ $(PYTHON_HTML_PYDOC_FILES): pydoc/%.html: $(srcdir)/../python/RDF.html $(srcdir)
 	rm -f pod2htm*
 
 # RUBY
-$(RUBY_HTML_RDOC_FILES): rdoc/%.html: $(srcdir)/fix-rdoc-xhtml rdoc-dirs-stamp
-	-tidy --new-blocklevel-tags nav,section,footer -asxml -wrap 1000 $(srcdir)/../ruby/$@ 2>/dev/null | $(PERL) $(srcdir)/fix-rdoc-xhtml $@
+# The names of the files depend on the version of rdoc so use them all
+rdoc: rdoc-stamp
 
-$(RUBY_EXTRA_RDOC_FILES): rdoc-dirs-stamp
-	@for file in $(RUBY_EXTRA_RDOC_FILES); do \
-	  if test -r $(srcdir)/../ruby/$$file; then \
-	    echo $(INSTALL_DATA) $(srcdir)/../ruby/$$file $$file; \
-	    $(INSTALL_DATA) $(srcdir)/../ruby/$$file $$file; \
-	  else \
-	    echo touch $$file; \
-	    touch $$file; \
+rdoc-stamp: $(srcdir)/../ruby/rdoc-stamp $(srcdir)/fix-rdoc-xhtml
+	rm -rf rdoc
+	cp -R $(srcdir)/../ruby/rdoc rdoc
+	rm -f rdoc/created.rid
+	@for file in `find rdoc -name '*.html' -print`; do \
+	  echo "Formatting $$file"; \
+	  tidy --new-blocklevel-tags nav,section,footer -asxml -wrap 1000 $(srcdir)/../ruby/$$file 2>/dev/null | $(PERL) $(srcdir)/fix-rdoc-xhtml $$file; \
+	  if test ! -s $$file; then \
+	    echo "tidy failed to format $$file" 1>&2; exit 1; \
 	  fi; \
 	done
-
-rdoc-dirs-stamp: $(srcdir)/../ruby/rdoc-stamp
-	mkdir -p rdoc rdoc/js rdoc/Redland rdoc/rdf rdoc/rdf/redland rdoc/rdf/redland/schemas && touch $@
+	touch $@
 
 $(srcdir)/../ruby/rdoc-stamp:
 	cd $(srcdir)/../ruby && $(MAKE) docs
