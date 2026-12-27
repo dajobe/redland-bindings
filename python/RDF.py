@@ -46,14 +46,6 @@
 #
 #
 
-from __future__ import generators
-
-# TODO:
-# * express failure conditions with Exceptions -- create a class hierarchy
-#   of exceptions for Redland
-# * rename modules: Redland as _Redland, RDF as Redland
-
-
 """Redland Python API
 
   import RDF
@@ -76,6 +68,14 @@ provides a way to use a query language with a Model, returning
 answers in QueryResults objects.
 
 """
+
+from __future__ import generators
+
+# TODO:
+# * express failure conditions with Exceptions -- create a class hierarchy
+#   of exceptions for Redland
+# * rename modules: Redland as _Redland, RDF as Redland
+
 
 import sys
 import string
@@ -104,7 +104,6 @@ __all__ = [ "Node",
 __version__ = "1.1"
 
 # For pydoc
-__date__ = '$Date$'
 __author__ = 'Dave Beckett - http://www.dajobe.org/, Edd Dumbill <edd@usefulinc.com> and Matt Biddulph <mb@picdiary.com>'
 
 # Package variables [globals]
