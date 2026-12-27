@@ -7,9 +7,12 @@
 #   Edd Dumbill <edd@usefulinc.com>
 
 import copy
+import os
 import pickle
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from RDF import *
 
@@ -500,6 +503,128 @@ m = model(storage)
 assert m.size() == 3
 del m, storage
 """)
+
+    def testModelKeptByQuery(self):
+        # The librdf query uses the model until it is executed again
+        storage = MemoryStorage()
+        model = Model(storage)
+        statement = Statement(Uri("http://s/"), Uri("http://p/"), "o")
+        model.append(statement)
+        query = SPARQLQuery("ASK {?s ?p ?o}")
+        query.execute(model)
+        del model
+        model = Model(storage)
+        self.assertEqual(model.size(), 1)
+        del model
+        other = Model()
+        self.assertFalse(query.execute(other).get_boolean())
+        model = Model(storage)
+        self.assertEqual(model.size(), 0)
+
+    def testExitWithLiveObjects(self):
+        for item in self.values + self.others:
+            for ending, status in (("", 0), ("sys.exit()", 0),
+                                   ("raise ValueError", 1)):
+                out, err = self.run_program("""
+class Holder(object):
+    pass
+keep = %s
+cycle = Holder()
+cycle.me = cycle
+cycle.keep = %s
+sys.keep = %s
+%s
+""" % (item, item, item, ending), status)
+                self.assertFalse("ignored" in err, err)
+
+    def testWorldFreedLast(self):
+        for item in self.values + self.others[1:]:
+            self.run_program("""
+freed = []
+free = RDF.World._free
+def free_world(self, world):
+    freed.append(world)
+    free(world)
+RDF.World._free = free_world
+keep = %s
+RDF._world.__del__()
+assert not freed
+del keep
+gc.collect()
+assert len(freed) == 1
+""" % item)
+
+    def testFreedInOrder(self):
+        # Python may call __del__ in any order for the objects in a cycle
+        self.run_program("""
+import itertools
+freed = []
+def record(cls, name):
+    free = getattr(cls, name)
+    def method(self, object):
+        freed.append(cls.__name__)
+        free(object)
+    setattr(cls, name, method)
+for cls in (RDF.Storage, RDF.Iterator, RDF.Stream, RDF.QueryResults):
+    record(cls, "_free")
+record(RDF.Model, "_free_model")
+record(RDF.Query, "_free_query")
+
+def objects():
+    storage = RDF.MemoryStorage()
+    m = model(storage)
+    query = RDF.SPARQLQuery("CONSTRUCT {?s ?p ?o} WHERE {?s ?p ?o}")
+    results = query.execute(m)
+    return [storage, m, m.get_targets(uri("s"), uri("p")), query, results,
+            results.as_stream()]
+
+for order in itertools.permutations(range(6)):
+    del freed[:]
+    all = objects()
+    for i in order:
+        all[i].__del__()
+    assert len(freed) == 6, freed
+    for before, after in (("Stream", "QueryResults"),
+                          ("QueryResults", "Query"), ("Query", "Model"),
+                          ("Iterator", "Model"), ("Model", "Storage")):
+        assert freed.index(before) < freed.index(after), (order, freed)
+""")
+
+    def testCollectCycle(self):
+        for other in self.others:
+            self.run_program("""
+def tie(object):
+    # Put each of the objects in a reference cycle with itself
+    if isinstance(object, RDF._Wrapper) and object is not RDF._world:
+        needs = object._needs
+        object.me = object
+        for needed in needs:
+            tie(needed)
+users = RDF._world._users
+for i in range(5):
+    tie(%s)
+    gc.collect()
+assert RDF._world._users == users
+""" % other)
+
+    def testStorageWrittenAtExit(self):
+        directory = tempfile.mkdtemp()
+        try:
+            path = os.path.join(directory, "test.rdf")
+            for keep in ("m", "m.as_stream()", "rows(m)", "triples(m)",
+                         "m.run_as_statements(RDF.SPARQLQuery("
+                         "'CONSTRUCT {?s ?p ?o} WHERE {?s ?p ?o}'))"):
+                self.run_program("""
+m = model(RDF.FileStorage(%r))
+keep = [%s]
+keep.append(keep)
+""" % (path, keep))
+                storage = Storage(storage_name="file", name=path,
+                                  options_string="")
+                self.assertEqual(Model(storage).size(), 3, keep)
+                os.remove(path)
+        finally:
+            shutil.rmtree(directory)
 
 
 if __name__ == '__main__':

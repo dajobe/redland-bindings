@@ -124,6 +124,10 @@ _node_types={
     'NODE_TYPE_BLANK'     : 4}
 
 import Redland
+# The functions in Redland stop working when Python clears the variables of
+# that module at exit.  The C functions in this module, saved by the classes
+# below, still work for an object that is destroyed after that.
+_Redland = Redland._Redland
 
 if sys.version_info >= (3,0,0):
   PY3 = True
@@ -170,7 +174,38 @@ def set_message_handler(handler):
   raise RedlandError("Obsolete method")
 
 class _Wrapper(object):
-  """Base class of the classes that own an object of the librdf C library."""
+  """Base class of the classes that own an object of the librdf C library.
+
+  A C object may need others to be freed after it: all need the world, a
+  model needs its storage and a stream needs the model it came from.  A
+  reference is not enough to ensure that, since the garbage collector
+  calls __del__ in any order for the objects in a reference cycle.  Most
+  objects are in one at interpreter exit, when a module is destroyed.
+
+  So each object counts its users: itself, until __del__, and the objects
+  that need it.  The C object is freed when the last user is finished."""
+
+  _users = 0
+
+  def _own(self, object, *needs):
+    """Take ownership of a C object, that needs the _Wrapper objects needs.
+
+    The method _free of the class will be called to free the C object."""
+    for needed in needs:
+      needed._users+=1
+    self._needs=needs
+    self._object=object
+    self._users=1
+
+  def _release(self):
+    """Finish one use of this object."""
+    self._users-=1
+    if self._users == 0:
+      try:
+        self._free(self._object)
+      finally:
+        for needed in self._needs:
+          needed._release()
 
   def __getstate__(self):
     # Copying and pickling both ask for the state of the object.  It
@@ -206,14 +241,14 @@ class World(_Wrapper):
 
   """
 
+  _free = staticmethod(_Redland.librdf_free_world)
+
   def __init__(self,digest_name="",uri_hash=None):
     """Create new RDF World object (constructor)"""
-    #trick to ensure function exists during module cleanup
-    self._cleanup = Redland.librdf_free_world
-
     self._world = None
 
     self._world = Redland.librdf_new_world()
+    self._own(self._world)
     Redland.librdf_world_open(self._world)
 
     Redland.librdf_python_world_init(self._world)
@@ -224,7 +259,7 @@ class World(_Wrapper):
     if self._world:
       if _debug:
         print("Destroying RDF.World")
-      self._cleanup(self._world)
+      self._release()
 
 # end class World
 
@@ -266,6 +301,8 @@ class Node(_Wrapper):
       print("Resource with blank node name", node6.blank_identifier)
 
   """
+
+  _free = staticmethod(_Redland.librdf_free_node)
 
   def __init__(self, arg = None, **args):
     """Create an RDF Node (constructor).
@@ -361,6 +398,7 @@ class Node(_Wrapper):
 
     if self._node is None:
         raise RedlandError("Node construction failed")
+    self._own(self._node, _world)
 
   def __del__(self):
     """Free an RDF Node (destructor)."""
@@ -370,7 +408,7 @@ class Node(_Wrapper):
     if self._node:
       if _debug:
         print("Deleting Redland node object")
-      Redland.librdf_free_node(self._node)
+      self._release()
 
   def _get_uri(self):
     # we return a copy of our internal uri
@@ -503,6 +541,8 @@ class Statement(_Wrapper):
     statement2.object = RDF.Node("hello, world")
   """
 
+  _free = staticmethod(_Redland.librdf_free_statement)
+
   def __init__(self, subject = None, predicate = None,
           object = None, **args):
     """Constructor for Statement.
@@ -571,6 +611,7 @@ class Statement(_Wrapper):
 
     if self._statement is None:
         raise RedlandError("Statement construction failed")
+    self._own(self._statement, _world)
 
   def __del__(self):
     global _debug    
@@ -579,7 +620,7 @@ class Statement(_Wrapper):
     if self._statement:
       if _debug:
         print("Deleting Redland statement object")
-      Redland.librdf_free_statement(self._statement)
+      self._release()
 
   def _wrap_node(self, rednode):
     if rednode is None:
@@ -697,6 +738,8 @@ class Model(_Wrapper):
 
   """
 
+  _free_model = staticmethod(_Redland.librdf_free_model)
+
   def __init__(self, storage = None, **args):
     """Create an RDF Model (constructor).
 
@@ -758,6 +801,7 @@ Create a model using an in-memory storage.
       if not copying:
         storage._model=self._model
         storage._model_users+=1
+      self._own(self._model, storage)
 
   def __iter__(self):
     return self.as_stream().__iter__()
@@ -767,13 +811,16 @@ Create a model using an in-memory storage.
     if _debug:
       print("Destroying RDF.Model")
     if self._model:
-      storage = self._storage
-      if self._model is storage._model:
-        storage._model_users-=1
-        if storage._model_users > 0:
-          return
-        storage._model=None
-      Redland.librdf_free_model(self._model)
+      self._release()
+
+  def _free(self, model):
+    storage = self._storage
+    if model is storage._model:
+      storage._model_users-=1
+      if storage._model_users > 0:
+        return
+      storage._model=None
+    self._free_model(model)
 
   def __len__(self):
     s = self.size()
@@ -1226,17 +1273,22 @@ Create a model using an in-memory storage.
     return unicode(self.to_string(), 'utf-8')
 
   def execute(self,query):
-    results = Redland.librdf_model_query_execute(self._model,query._query)
+    results = query._execute(self, Redland.librdf_model_query_execute,
+                             self._model, query._query)
     if results is not None:
-      return QueryResults(query._query,results)
+      return QueryResults(query,results)
     else:
       return None
 
   def run_as_statements(self,query):
-    results = Redland.librdf_model_query_execute(self._model,query._query)
+    results = query._execute(self, Redland.librdf_model_query_execute,
+                             self._model, query._query)
     if results is not None:
+      # These are freed with the query, not with the stream.  If the query
+      # has been executed again, freeing them also frees the new results.
+      query._stream_results.append(results)
       s=Redland.librdf_query_results_as_stream(results)
-      return Stream(s,results)
+      return Stream(s,query)
     else:
       return None
 
@@ -1264,6 +1316,8 @@ class Iterator(_Wrapper):
 
   """
 
+  _free = staticmethod(_Redland.librdf_free_iterator)
+
   def __init__(self,object,creator1=None,creator2=None,creator3=None):
     """Create an RDF Iterator (constructor)."""
     global _debug    
@@ -1276,6 +1330,10 @@ class Iterator(_Wrapper):
     self._creator1=creator1
     self._creator2=creator2
     self._creator3=creator3
+    if object:
+      self._own(object, _world, *[creator for creator in
+                                  (creator1, creator2, creator3)
+                                  if isinstance(creator, _Wrapper)])
 
   def __iter__(self):
     return IteratorIter(self)  
@@ -1285,7 +1343,7 @@ class Iterator(_Wrapper):
     if _debug:
       print("Destroying RDF.Iterator")
     if self._iterator:
-      Redland.librdf_free_iterator(self._iterator)
+      self._release()
 
   def end(self):
     """Return true if the iterator is exhausted"""
@@ -1423,6 +1481,8 @@ class Stream(_Wrapper):
      class explicitly.
    """
 
+  _free = staticmethod(_Redland.librdf_free_stream)
+
   def __init__(self, object, creator):
     """Create an RDF Stream (constructor)."""
     global _debug    
@@ -1434,6 +1494,11 @@ class Stream(_Wrapper):
     # Keep around a reference to the object that created the stream
     # so that Python does not destroy them before us.
     self.creator=creator
+    if object:
+      if isinstance(creator, _Wrapper):
+        self._own(object, _world, creator)
+      else:
+        self._own(object, _world)
 
   def context_iter(self):
     """Return an iterator over this stream that
@@ -1451,7 +1516,7 @@ class Stream(_Wrapper):
     if _debug:
       print("Destroying RDF.Stream")
     if self._stream:
-      Redland.librdf_free_stream(self._stream)
+      self._release()
 
   def end(self):
     """Return true if the stream is exhausted"""
@@ -1511,6 +1576,8 @@ class Storage(_Wrapper):
   # objects using it.
   _model = None
   _model_users = 0
+
+  _free = staticmethod(_Redland.librdf_free_storage)
 
   def __init__(self, **args):
     """Create an RDF Storage (constructor).
@@ -1608,13 +1675,14 @@ and Hash storage:
     if self._storage == "NULL" or self._storage == None:
       self._storage=None
       raise RedlandError("Creating Storage failed")
+    self._own(self._storage, _world)
 
   def __del__(self):
     global _debug    
     if _debug:
       print("Destroying RDF.Storage")
     if self._storage:
-      Redland.librdf_free_storage(self._storage)
+      self._release()
 
 # end class Storage
 
@@ -1675,7 +1743,9 @@ class Uri(_Wrapper):
   uri2 = RDF.Uri(uri1)
 
   """
-  
+
+  _free = staticmethod(_Redland.librdf_free_uri)
+
   def __init__(self, arg = None, **args):
     """Create an RDF URI (constructor).
 
@@ -1716,6 +1786,7 @@ Copy an existing URI uri1.
 
     if self._reduri is None:
       raise RedlandError("Uri construction failed")
+    self._own(self._reduri, _world)
 
   def __del__(self):
     global _debug    
@@ -1724,7 +1795,7 @@ Copy an existing URI uri1.
     if self._reduri:
       if _debug:
         print("Deleting Redland uri object")
-      Redland.librdf_free_uri(self._reduri)
+      self._release()
 
   def __str__(self):
     """Get a string representation of an RDF URI."""
@@ -1769,7 +1840,9 @@ class Parser(_Wrapper):
   The default parser type if not given explicitly is raptor,
   for the RDF/XML syntax.
   """
-  
+
+  _free = staticmethod(_Redland.librdf_free_parser)
+
   def __init__(self, name=None, mime_type=None, uri=None):
     """Create an RDF Parser (constructor).
 
@@ -1799,13 +1872,14 @@ standard configuration of Raptor.
     self._parser=Redland.librdf_new_parser(_world._world, name, mime_type, ruri)
     if self._parser is None:
       raise RedlandError("Parser construction failed")
+    self._own(self._parser, _world)
 
   def __del__(self):
     global _debug    
     if _debug:
       print("Destroying RDF.Parser")
     if self._parser:
-      Redland.librdf_free_parser(self._parser)
+      self._release()
 
   def parse_as_stream(self, uri, base_uri=None):
     """Return a Stream of Statements from parsing the content at
@@ -2043,6 +2117,10 @@ class Query(_Wrapper):
     print(statement)
 
   """
+
+  _free_query = staticmethod(_Redland.librdf_free_query)
+  _free_results = staticmethod(_Redland.librdf_free_query_results)
+
   def __init__(self, querystring, base_uri=None, query_language="sparql", query_uri=None):
     self._query = None
 
@@ -2072,18 +2150,38 @@ class Query(_Wrapper):
 
     if self._query is None:
       raise RedlandError("Query construction failed")
+    self._stream_results = []
+    self._own(self._query, _world)
 
   def __del__(self):
     global _debug    
     if _debug:
       print("Destroying RDF.Query")
     if self._query:
-      Redland.librdf_free_query(self._query)
+      self._release()
+
+  def _free(self, query):
+    for results in self._stream_results:
+      self._free_results(results)
+    self._free_query(query)
+
+  def _execute(self, model, function, *args):
+    """Call the librdf function to execute this query on the Model."""
+    # The librdf query uses the model until it is freed or executed again
+    previous=self._needs
+    model._users+=1
+    self._needs=(model,)
+    try:
+      return function(*args)
+    finally:
+      for needed in previous:
+        needed._release()
 
   def execute(self,model):
-    results = Redland.librdf_query_execute(self._query,model._model)
+    results = self._execute(model, Redland.librdf_query_execute,
+                            self._query, model._model)
     if results is not None:
-      return QueryResults(self._query,results)
+      return QueryResults(self,results)
     else:
       return None
 
@@ -2118,6 +2216,9 @@ class QueryResults(_Wrapper):
 
 
   """
+
+  _free = staticmethod(_Redland.librdf_free_query_results)
+
   def __init__(self,query,results):
     global _debug
     if _debug:
@@ -2125,6 +2226,7 @@ class QueryResults(_Wrapper):
     self._query = query
     self._results = results
     self.first = True
+    self._own(results, query)
 
   def is_bindings(self):
     """Test if the query results format is variable bindings"""
@@ -2231,7 +2333,7 @@ class QueryResults(_Wrapper):
     if _debug:
       print("Destroying RDF.QueryResults")
     if self._results:
-      Redland.librdf_free_query_results(self._results)
+      self._release()
 
   def to_file(self, name, format_uri=None, base_uri=None):
     """Serialize to filename name in syntax format_uri using the optional base URI."""
@@ -2319,7 +2421,9 @@ class Serializer(_Wrapper):
   A class for turning a Model into a syntax serialization (at present
   only to local files).
   """
-  
+
+  _free = staticmethod(_Redland.librdf_free_serializer)
+
   def __init__(self, name=None, mime_type=None, uri=None):
     """Create an RDF Serializer (constructor).
 
@@ -2348,13 +2452,14 @@ class Serializer(_Wrapper):
       mime_type, ruri)
     if self._serializer is None:
       raise RedlandError("Serializer construction failed")
+    self._own(self._serializer, _world)
 
   def __del__(self):
     global _debug    
     if _debug:
       print("Destroying RDF.Serializer")
     if self._serializer:
-      Redland.librdf_free_serializer(self._serializer)
+      self._release()
 
   def serialize_model_to_file(self, name, model, base_uri=None):
     """Serialize to filename name the Model model using the
