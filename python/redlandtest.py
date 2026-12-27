@@ -6,6 +6,10 @@
 #   Matt Biddulph <mb@picdiary.com>
 #   Edd Dumbill <edd@usefulinc.com>
 
+import copy
+import pickle
+import subprocess
+import sys
 import unittest
 from RDF import *
 
@@ -369,6 +373,104 @@ class RasqalQueryTestCase (unittest.TestCase):
         s = r.to_string()
         self.assertTrue(len(s) == expect, "to_string should have returned "+str(expect)+" not " + str(len(s)))
 
+
+class RedlandLifetimeCase(unittest.TestCase):
+    # Code run before each program: expressions for one object of each class
+    prelude = """
+import copy, gc, pickle, sys
+import RDF
+def model(storage=None):
+    m = RDF.Model(storage)
+    for i in range(3):
+        m.append(RDF.Statement(uri("s"), uri("p"), str(i)))
+    return m
+def uri(name):
+    return RDF.Uri("http://example.org/" + name)
+def triples(m):
+    return RDF.SPARQLQuery("CONSTRUCT {?s ?p ?o} WHERE {?s ?p ?o}").execute(m)
+def rows(m):
+    return RDF.SPARQLQuery("SELECT ?s ?p ?o WHERE {?s ?p ?o}").execute(m)
+"""
+    values = ["uri('u')", "RDF.Node('literal')", "RDF.Node(uri('u'))",
+              "RDF.Node(literal='1', datatype=uri('d'))",
+              "RDF.Node(literal='1', language='en')", "RDF.Node(blank='b')",
+              "RDF.Statement(uri('s'), uri('p'), 'o')"]
+    others = ["RDF.World()", "RDF.MemoryStorage()", "model()",
+              "model().as_stream()", "model().get_targets(uri('s'), uri('p'))",
+              "RDF.Parser()",
+              "RDF.NTriplesParser().parse_string_as_stream("
+              "'<a:a> <a:b> <a:c> .', uri('b'))",
+              "RDF.Serializer()", "RDF.SPARQLQuery('ASK {?s ?p ?o}')",
+              "rows(model())", "triples(model())",
+              "triples(model()).as_stream()"]
+
+    def run_program(self, program, status=0):
+        """Run a program in a new process as a failure may be a crash"""
+        process = subprocess.Popen([sys.executable, "-c",
+                self.prelude + program],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        out, err = process.communicate()
+        self.assertEqual((process.returncode, out if status == 0 else None),
+                (status, out if status == 0 else None),
+                "failed with status %d: %s%s" % (process.returncode, program,
+                                                 err.decode("utf-8")))
+        return out.decode("utf-8"), err.decode("utf-8")
+
+    def testCopyValues(self):
+        for value in self.values:
+            for function in ("copy.copy", "copy.deepcopy"):
+                self.run_program("""
+old = %s
+old.note = ["a"]
+new = %s(old)
+assert type(new) is type(old) and new == old and str(new) == str(old)
+assert new.note == old.note
+text = str(old)
+del old
+gc.collect()
+assert str(new) == text
+del new
+""" % (value, function))
+
+    def testCopyIsIndependent(self):
+        old = Statement(Uri("http://s/"), Uri("http://p/"), "o")
+        for new in (copy.copy(old), copy.deepcopy(old)):
+            new.object = Node("changed")
+            self.assertEqual(str(old.object), "o")
+
+    def testCopyRefused(self):
+        for other in self.others:
+            self.run_program("""
+old = %s
+for function in (copy.copy, copy.deepcopy, lambda o: copy.deepcopy([o])):
+    try:
+        function(old)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("copied")
+del old
+""" % other)
+
+    def testPickleRefused(self):
+        for item in self.values + self.others:
+            self.run_program("""
+for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+    try:
+        pickle.loads(pickle.dumps(%s, protocol))
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("pickled")
+""" % item)
+
+    def testCopyNamespace(self):
+        ns = NS("http://example.org/")
+        node = ns.name
+        for new in (copy.copy(ns), copy.deepcopy(ns),
+                    pickle.loads(pickle.dumps(ns))):
+            self.assertTrue(isinstance(new, NS))
+            self.assertEqual(new.name, node)
 
 
 if __name__ == '__main__':

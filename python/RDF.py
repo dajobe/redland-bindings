@@ -77,6 +77,7 @@ from __future__ import generators
 # * rename modules: Redland as _Redland, RDF as Redland
 
 
+import copy
 import sys
 import string
 
@@ -168,7 +169,37 @@ def message_handler (type, message):
 def set_message_handler(handler):
   raise RedlandError("Obsolete method")
 
-class World(object):
+class _Wrapper(object):
+  """Base class of the classes that own an object of the librdf C library."""
+
+  def __getstate__(self):
+    # Copying and pickling both ask for the state of the object.  It
+    # includes the pointer to the C object, which must not get a second
+    # owner since each owner frees it.
+    raise TypeError("cannot copy or pickle '%s' object" %
+                    self.__class__.__name__)
+
+  def _copy_with(self, init, memo, **args):
+    """Return a copy of this object that owns a new C object.
+
+    The new C object is made by calling the constructor init with args.
+    The copy has the same class and any attributes that were added to
+    this object, which are also copied if there is a deepcopy() memo."""
+    new=self.__class__.__new__(self.__class__)
+    init(new, **args)
+    if memo is not None:
+      memo[id(self)]=new
+    for name, value in list(self.__dict__.items()):
+      if name not in new.__dict__:
+        if memo is not None:
+          value=copy.deepcopy(value, memo)
+        new.__dict__[name]=value
+    return new
+
+# end class _Wrapper
+
+
+class World(_Wrapper):
   """Redland Initialisation class.
 
   There are no user methods (can only be constructed).
@@ -211,7 +242,7 @@ def debug(value = None):
       return _debug
 
 
-class Node(object):
+class Node(_Wrapper):
   """Redland Node (RDF Resource, Property, Literal) Class
 
     import RDF
@@ -437,6 +468,12 @@ class Node(object):
   def __hash__(self):
     return hash(unicode(self))
 
+  def __copy__(self):
+    return self._copy_with(Node.__init__, None, node=self)
+
+  def __deepcopy__(self, memo):
+    return self._copy_with(Node.__init__, memo, node=self)
+
   def is_resource(self):
     """Return true if node is a resource  with a URI"""   
     return (Redland.librdf_node_is_resource(self._node) != 0)
@@ -452,7 +489,7 @@ class Node(object):
 # end class Node
 
 
-class Statement(object):
+class Statement(_Wrapper):
   """Redland Statement (triple) class.  The main means of manipulating
   statements is by the subject, predicate and object properties.
 
@@ -611,6 +648,12 @@ class Statement(object):
     """Inequality of an RDF Statement compared to another RDF Statement."""
     return not self == other
 
+  def __copy__(self):
+    return self._copy_with(Statement.__init__, None, statement=self)
+
+  def __deepcopy__(self, memo):
+    return self._copy_with(Statement.__init__, memo, statement=self)
+
   def matches(self,other):
     """Comparison of this potentially incomplete RDF Statement compared to another RDF Statement."""
     if other is None:
@@ -620,7 +663,7 @@ class Statement(object):
 # end class Statement
 
 
-class Model(object):
+class Model(_Wrapper):
   """Redland Graph class
 
     import RDF
@@ -1183,7 +1226,7 @@ Create a model using an in-memory storage.
 # end class Model
 
 
-class Iterator(object):
+class Iterator(_Wrapper):
   """Redland Node Iterator class
 
      A class for iterating over a sequence of Node s such as
@@ -1345,7 +1388,7 @@ class StreamIter:
     return self.stream.current()
   next = __next__
 
-class Stream(object):
+class Stream(_Wrapper):
   """Redland Statement Stream class
 
      A class encapsulating a sequence of Statements, such as
@@ -1430,7 +1473,7 @@ class Stream(object):
 # end class Stream
 
 
-class Storage(object):
+class Storage(_Wrapper):
 
   """Redland Statement Storage class
 
@@ -1601,7 +1644,7 @@ class FileStorage(Storage):
                      options_string = options_string)
 
 
-class Uri(object):
+class Uri(_Wrapper):
   """Redland URI Class
 
   import RDF
@@ -1681,9 +1724,15 @@ Copy an existing URI uri1.
     """Inequality of RDF URI to another RDF URI."""
     return not self == other
 
+  def __copy__(self):
+    return self._copy_with(Uri.__init__, None, uri=self)
+
+  def __deepcopy__(self, memo):
+    return self._copy_with(Uri.__init__, memo, uri=self)
+
 # end class Uri
 
-class Parser(object):
+class Parser(_Wrapper):
   """Redland Syntax Parser Class
 
   import RDF
@@ -1954,7 +2003,7 @@ class GRDDLParser(Parser):
     Parser.__init__(self, name = "grddl")
 
 
-class Query(object):
+class Query(_Wrapper):
   """Redland Query interface class
 
   import RDF
@@ -2041,7 +2090,7 @@ class SPARQLQuery(Query):
                    query_language = "sparql")
 
 
-class QueryResults(object):
+class QueryResults(_Wrapper):
   """Redland Query results class
 
 
@@ -2234,7 +2283,7 @@ class QueryResults(object):
 # end class QueryResults
 
 
-class Serializer(object):
+class Serializer(_Wrapper):
   """ Redland Syntax Serializer Class
 
   import RDF
@@ -2447,6 +2496,13 @@ class NS(object):
 
   def __getattr__(self,localName):
     return self._node(localName)
+
+  # These are needed since __getattr__ answers for every other method name
+  def __deepcopy__(self, memo):
+    return self.__class__(self._prefix)
+
+  def __reduce__(self):
+    return (self.__class__, (self._prefix,))
 
 
 # global init, create our world.
