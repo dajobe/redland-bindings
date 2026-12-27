@@ -140,7 +140,7 @@ language command to use.  For example <code>--with-ruby=ruby1.8</code>
 will use the 'ruby1.8' binary, whereas <code>--with-ruby</code> will use
 'ruby' as the binary, both of these will be searched for in the PATH.
 <code>--with-python</code> will use 'python' or, if there is no such
-command, 'python3'.
+command, 'python3'.  Either must be Python 3.5 or newer.
 An absolute path could alternatively be given such as
 <code>--with-python=/opt/mypython/bin/python</code> 
 to use a python installation in a different location.</p></dd>
@@ -174,7 +174,7 @@ done by setting the environment variable <code>PYTHON_LDFLAGS</code>.
 If neither is set, <code>configure</code> will guess an appropriate
 set for the current system.  Cygwin example:</p>
 <pre>
-  -with-python-ldflags='-shared -L/usr/lib/python2.5/config -lpython2.5'
+  -with-python-ldflags='-shared -L/usr/lib/python3.12/config-3.12-x86_64-cygwin -lpython3.12'
 </pre>
 </dd>
 

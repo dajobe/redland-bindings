@@ -247,6 +247,9 @@ AC_ARG_VAR(PYTHON_LIBEXT, [Python shared library file extension])
 AC_ARG_VAR(PYTHON_INCLUDES, [Install location of python includes])
 AC_ARG_VAR(PYTHON_LIB, [Install location of python libraries])
 
+# Current versions of SWIG generate code that needs at least this version
+PYTHON_MIN_VERSION=3.5
+
 AC_MSG_CHECKING(Enable Python API)
 if test "X$with_python" != Xno; then
   if test "X$with_python" != Xyes; then
@@ -259,7 +262,11 @@ dnl need to change quotes to allow square brackets
 changequote(<<, >>)dnl
 PYTHON_VERSION=`$PYTHON -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null`
 changequote([, ])dnl
+python_too_old=no
 if test "X$PYTHON_VERSION" != X; then
+  AS_VERSION_COMPARE([$PYTHON_VERSION], [$PYTHON_MIN_VERSION], [python_too_old=yes])
+fi
+if test "X$PYTHON_VERSION" != X && test $python_too_old = no; then
   languages_available="$languages_available python($PYTHON_VERSION)"
   if test $with_python = yes; then
     languages="$languages python"
@@ -268,6 +275,9 @@ fi
 AC_MSG_RESULT($with_python $PYTHON_VERSION)
 if test $with_python = yes && test "X$PYTHON_VERSION" = X; then
   AC_MSG_ERROR(Python API enabled but no working Python found - use --with-python=PYTHON to set the command)
+fi
+if test $with_python = yes && test $python_too_old = yes; then
+  AC_MSG_ERROR(Python API needs Python $PYTHON_MIN_VERSION or newer but $PYTHON is version $PYTHON_VERSION - use --with-python=PYTHON to set the command)
 fi
 AC_SUBST(PYTHON_VERSION)
 
@@ -281,8 +291,7 @@ if test "X$PYTHON" != X; then
   fi
 
   if test "X$PYTHON_LIBEXT" = X; then
-    # Python 3 calls this EXT_SUFFIX and Python 2 calls it SO
-    python_default_libext=`$PYTHON -c 'import sysconfig; print(sysconfig.get_config_var("EXT_SUFFIX") or sysconfig.get_config_var("SO") or ".so")'`
+    python_default_libext=`$PYTHON -c 'import sysconfig; print(sysconfig.get_config_var("EXT_SUFFIX") or ".so")'`
     AC_ARG_WITH(python-libext, [  --with-python-libext(=EXT) Python shared library file extension (default from Python)], with_python_libext="$withval", with_python_libext=$python_default_libext)
     if test "X$with_python_libext" != X; then
       PYTHON_LIBEXT=$with_python_libext
