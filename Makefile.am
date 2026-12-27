@@ -40,6 +40,14 @@ autogen.sh \
 Makefile.PL \
 redland-bindings.spec redland-bindings.spec.in
 
+# The languages choose where their files are installed and do not use
+# --prefix, so make distcheck install them under its own directory.
+AM_DISTCHECK_CONFIGURE_FLAGS=\
+--with-perl-makemaker-args="INSTALL_BASE=$$dc_install_base NO_PERLLOCAL=1" \
+PYTHON_LIB="$$dc_install_base/lib/python" \
+--with-ruby-install-dir="$$dc_install_base/lib/ruby" \
+--with-ruby-arch-install-dir="$$dc_install_base/lib/ruby/arch"
+
 
 if MAINTAINER_MODE
 # Create some text files from HTML sources
