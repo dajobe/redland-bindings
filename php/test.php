@@ -75,7 +75,7 @@ $parser=librdf_new_parser($world,'rdfxml','application/rdf+xml',null);
 check($parser !== null, 'create parser');
 print "Redland parser created\n";
 
-$uri=librdf_new_uri($world,'file:../data/dc.rdf');
+$uri=librdf_new_uri_from_filename($world,realpath(dirname(__FILE__).'/../data/dc.rdf'));
 
 print "Parsing...\n";
 $status=librdf_parser_parse_into_model($parser,$uri,$uri,$model);

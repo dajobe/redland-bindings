@@ -61,8 +61,11 @@ $(PHP_PACKAGE)_wrap.c: @REDLAND_SWIG@ redland-decl.i redland-init.i redland-post
 
 # -UHAVE_CONFIG_H to stop PHP trying to include config.h which
 # quite often just doesn't exist
+#
+# When building outside the source directory the wrapper may be in either
+# place: generated here or, from a release, already in $(srcdir)
 $(PHP_PACKAGE)_wrap.o: $(PHP_PACKAGE)_wrap.c
-	$(CC) $(DEFS) $(PHP_CFLAGS) $(SWIG_OPTS) -UHAVE_CONFIG_H $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC $(PHP_PACKAGE)_wrap.c -c -o $@
+	$(CC) $(DEFS) $(PHP_CFLAGS) $(SWIG_OPTS) -UHAVE_CONFIG_H $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC `test -f $(PHP_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(PHP_PACKAGE)_wrap.c -c -o $@
 
 $(PHP_PACKAGE).$(PHP_SO_SUFFIX): $(PHP_PACKAGE)-stamp
 $(PHP_PACKAGE)-stamp: $(PHP_PACKAGE)_wrap.o
