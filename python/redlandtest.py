@@ -257,6 +257,13 @@ class RedlandStreamsCase(unittest.TestCase):
         rc=self.model.add_statements(s)
         self.assertTrue(rc == 0, "add statements should have succeeded")
 
+    def testNamespacesSeen(self):
+        self.parser.parse_into_model(self.model,"file:../data/dc.rdf")
+        seen = self.parser.namespaces_seen()
+        self.assertEqual(dict((p, str(u)) for p, u in seen.items()),
+                {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+                 "dc": "http://purl.org/dc/elements/1.1/"})
+
 class RedlandModelGeneral (unittest.TestCase):
     def setUp (self):
         self.storage = HashStorage("test", options="hash-type='bdb'")

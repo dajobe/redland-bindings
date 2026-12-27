@@ -1897,7 +1897,7 @@ standard configuration of Raptor.
 """
     count = Redland.librdf_parser_get_namespaces_seen_count(self._parser)
     nspaces={}
-    for index in range(0, count-1):
+    for index in range(0, count):
       prefix=Redland.librdf_parser_get_namespaces_seen_prefix(self._parser, index)
       uri_obj=Redland.librdf_parser_get_namespaces_seen_uri(self._parser, index)
       if uri_obj is None:
