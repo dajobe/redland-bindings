@@ -11,6 +11,9 @@ module Redland
     include Util
     
     attr_reader :model
+
+    # You shouldn't use this. Used internally for cleanup.
+    attr_reader :handle
     
     # Constructor - takes an optional argument store, which should 
     # be one of the storage classes (all derived from TripleStore)
@@ -20,14 +23,15 @@ module Redland
       @model = Redland.librdf_new_model($world.world,store.store,"")
       raise RedlandError.new("Creating new Model failed") if not @model
       @store = store
-      ObjectSpace.define_finalizer(self,Model.create_finalizer(@model))
+      @handle = LibrdfHandle.new(@model,:librdf_free_model)
+      ObjectSpace.define_finalizer(self,Model.create_finalizer(@handle))
     end
 
     # You shouldn't use this. Used internally for cleanup.
-    def Model.create_finalizer(model)
+    def Model.create_finalizer(handle)
       proc {|id| # "Finalizer on #{id}"
         #$log_final.info "closing model"
-        Redland::librdf_free_model(model)
+        handle.release
       }
     end
 
@@ -418,7 +422,7 @@ module Redland
       if not results
         return nil
       else
-        return QueryResults.new(results)
+        return QueryResults.new(results,self)
       end
     end
 

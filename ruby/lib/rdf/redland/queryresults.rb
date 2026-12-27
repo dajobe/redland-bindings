@@ -7,17 +7,22 @@ module Redland
 
     attr_reader :results
 
+    # You shouldn't use this. Used internally for cleanup.
+    attr_reader :handle
+
     # this is not a public constructor
-    def initialize(object)
+    def initialize(object,model=nil)
       @results = object
-      ObjectSpace.define_finalizer(self,QueryResults.create_finalizer(@results))
+      @handle = LibrdfHandle.new(@results,:librdf_free_query_results,
+                                 model ? model.handle : nil)
+      ObjectSpace.define_finalizer(self,QueryResults.create_finalizer(@handle))
     end
 
     # You shouldn't use this. Used internally for cleanup.
-    def QueryResults.create_finalizer(results)
+    def QueryResults.create_finalizer(handle)
       proc{|id| # "Finalizer on #{id}"
         #$log_final.info "closing results"
-        Redland::librdf_free_query_results(results)
+        handle.release
       }
     end
     

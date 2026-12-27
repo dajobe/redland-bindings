@@ -28,7 +28,7 @@ module Redland
       if not results
         return nil
       else
-        return QueryResults.new(results)
+        return QueryResults.new(results,model)
       end
     end
 

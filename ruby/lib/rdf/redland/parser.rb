@@ -20,6 +20,9 @@ module Redland
   #   parser.parse_into_model(model,'file:./ical.rdf')
   class Parser
     attr_accessor :context
+
+    # You shouldn't use this. Used internally for cleanup.
+    attr_reader :handle
     
     # create a new Parser. if no name is given, it defaults to parsing RDF/XML syntax
     def initialize(name='rdfxml',mime_type="application/rdf+xml",uri=nil,context=nil)
@@ -28,13 +31,14 @@ module Redland
       uri=uri.uri if uri
       @parser = Redland.librdf_new_parser($world.world,name,mime_type,uri)
       raise RedlandError.new("Parser construction failed") if !@parser
-      ObjectSpace.define_finalizer(self,Parser.create_finalizer(@parser))
+      @handle = LibrdfHandle.new(@parser,:librdf_free_parser)
+      ObjectSpace.define_finalizer(self,Parser.create_finalizer(@handle))
     end
 
-    def Parser.create_finalizer(parser)
+    def Parser.create_finalizer(handle)
       proc {|id| # "Finalizer on #{id}"
         #$log_final.info "closing parser"
-        Redland::librdf_free_parser(parser)
+        handle.release
       }
     end
 
@@ -225,7 +229,8 @@ module Redland
       end
       @parser = Redland.librdf_new_parser($world.world,name,mime_type,@uri.uri,@uri.uri)
       raise RedlandError.new("Parser construction failed") if !@parser
-      ObjectSpace.define_finalizer(self,Parser.create_finalizer(@parser))
+      @handle = LibrdfHandle.new(@parser,:librdf_free_parser)
+      ObjectSpace.define_finalizer(self,Parser.create_finalizer(@handle))
       
     end
 

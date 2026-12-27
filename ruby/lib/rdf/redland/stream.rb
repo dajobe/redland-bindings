@@ -12,17 +12,20 @@ module Redland
     attr_accessor :stream
 
     # Create a wrapper for a librdf_stream object (?? confirm)
+    # model - the Model, Parser or QueryResults that the stream came from
     def initialize(object,model)
       @stream = object
       @model = model
-      ObjectSpace.define_finalizer(self,Stream.create_finalizer(@stream))
+      handle = LibrdfHandle.new(@stream,:librdf_free_stream,
+                                model ? model.handle : nil)
+      ObjectSpace.define_finalizer(self,Stream.create_finalizer(handle))
     end
 
     # You shouldn't use this. Used internally for cleanup.
-    def Stream.create_finalizer(stream)
+    def Stream.create_finalizer(handle)
       proc {|id| # "Finalizer on #{id}"
         #puts "closing stream"
-        Redland::librdf_free_stream(stream)
+        handle.release
       }
     end
 
@@ -107,14 +110,16 @@ module Redland
         my_node=Redland.librdf_iterator_next(@iterator)
       end
 
-      ObjectSpace.define_finalizer(self,NodeIterator.create_finalizer(@iterator))
+      handle = LibrdfHandle.new(@iterator,:librdf_free_iterator,
+                                model ? model.handle : nil)
+      ObjectSpace.define_finalizer(self,NodeIterator.create_finalizer(handle))
     end
 
     # You shouldn't use this. Used internally for cleanup.
-    def NodeIterator.create_finalizer(iterator)
+    def NodeIterator.create_finalizer(handle)
       proc {|id| # "Finalizer on #{id}"
         #puts "closing iterator"
-        Redland::librdf_free_iterator(iterator)
+        handle.release
       }
     end
 

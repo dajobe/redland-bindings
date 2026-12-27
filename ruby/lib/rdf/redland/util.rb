@@ -1,5 +1,44 @@
 module Redland
 
+  # Counts the users of a librdf object that other librdf objects are made
+  # from, and frees it when the last user has gone.  You shouldn't use this.
+  # Used internally for cleanup.
+  #
+  # librdf streams, iterators and query results use the parser, model or query
+  # results they came from until they are freed.  Ruby runs the finalizers of
+  # objects that die together in any order, and at exit it runs the finalizers
+  # of all objects, even those that are still referenced.  So the finalizers
+  # do not free the librdf objects themselves: they release a LibrdfHandle,
+  # and a handle does not release its owner until its own object is freed.
+  class LibrdfHandle
+
+    # object - the librdf object
+    # free - name of the librdf function that frees it
+    # owner - LibrdfHandle of the object it was made from, if any
+    def initialize(object,free,owner=nil)
+      @object = object
+      @free = free
+      @owner = owner
+      @users = 1
+      owner.retain if owner
+    end
+
+    # Add a user
+    def retain
+      @users += 1
+    end
+
+    # Remove a user.  Frees the object if it was the last one.
+    def release
+      # Test the result of the assignment, not @users: another finalizer
+      # may run and change that in between
+      return if (@users -= 1) != 0
+      Redland.send(@free,@object)
+      @owner.release if @owner
+    end
+
+  end
+
   module Util
     # Return true if node is a literal
     def is_literal?(node)
