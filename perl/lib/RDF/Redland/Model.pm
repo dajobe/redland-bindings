@@ -81,6 +81,7 @@ sub new ($$$) {
   
   $self->{MODEL}=&RDF::Redland::CORE::librdf_new_model($RDF::Redland::World->{WORLD},$storage->{STORAGE},$options_string);
   return undef if !$self->{MODEL};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{MODEL},\&RDF::Redland::CORE::librdf_free_model);
 
   # keep a reference to storage so model is always destroyed before storage
   $self->{STORAGE}=$storage;
@@ -96,6 +97,7 @@ sub new_with_options ($$$) {
   my $options_hash=RDF::Redland::Hash->new_from_perl_hash($options);
   $self->{MODEL}=&RDF::Redland::CORE::librdf_new_model_with_options($storage->{STORAGE},$options_hash->{HASH});
   return undef if !$self->{MODEL};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{MODEL},\&RDF::Redland::CORE::librdf_free_model);
 
   # keep a reference to storage so model is always destroyed before storage
   $self->{STORAGE}=$storage;
@@ -116,6 +118,7 @@ sub new_from_model ($$) {
   my $self  = {};
   $self->{MODEL}=&RDF::Redland::CORE::librdf_new_model_from_model($model->{MODEL});
   return undef if !$self->{MODEL};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{MODEL},\&RDF::Redland::CORE::librdf_free_model);
 
   bless ($self, $class);
   return $self;
@@ -131,11 +134,7 @@ sub new_from_model ($$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Model DESTROY $self" if $RDF::Redland::Debug;
-  if(!$self->{MODEL}) {
-    warn "RDF::Redland::Model DESTROY - librdf model object gone\n" if $RDF::Redland::Debug;
-  } else {
-    &RDF::Redland::CORE::librdf_free_model($self->{MODEL});
-  }
+  &RDF::Redland::_free_handle($self->{HANDLE});
   warn "RDF::Redland::Model DESTROY done\n" if $RDF::Redland::Debug;
 }
 

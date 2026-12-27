@@ -78,6 +78,7 @@ sub new ($$) {
   my $self  = {};
 
   $self->{QUERYRESULTS}=$object;
+  $self->{HANDLE}=&RDF::Redland::_new_handle($object,\&RDF::Redland::CORE::librdf_free_query_results);
 
   bless ($self, $class);
   return $self;
@@ -86,7 +87,7 @@ sub new ($$) {
 # DESTRUCTOR
 sub DESTROY ($) {
   warn "RDF::Redland::QueryResults DESTROY\n" if $RDF::Redland::Debug;
-  &RDF::Redland::CORE::librdf_free_query_results(shift->{QUERYRESULTS});
+  &RDF::Redland::_free_handle(shift->{HANDLE});
 }
 
 

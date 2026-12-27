@@ -167,6 +167,7 @@ sub new ($$;$$) {
 
   $self->{STORAGE}=&RDF::Redland::CORE::librdf_new_storage($RDF::Redland::World->{WORLD},$storage_name,$name,$options_string);
   return undef if !$self->{STORAGE};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{STORAGE},\&RDF::Redland::CORE::librdf_free_storage);
 
   bless ($self, $class);
   return $self;
@@ -186,6 +187,7 @@ sub new_from_storage ($$$) {
   my $self  = {};
   $self->{STORAGE}=&RDF::Redland::CORE::librdf_new_storage_from_storage($storage->{STORAGE});
   return undef if !$self->{STORAGE};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{STORAGE},\&RDF::Redland::CORE::librdf_free_storage);
 
   bless ($self, $class);
   return $self;
@@ -200,11 +202,7 @@ sub new_from_storage ($$$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Storage DESTROY $self" if $RDF::Redland::Debug;
-  if(!$self->{STORAGE}) {
-    warn "RDF::Redland::Storage DESTROY - librdf storage object gone\n" if $RDF::Redland::Debug;
-  } else {
-    &RDF::Redland::CORE::librdf_free_storage($self->{STORAGE});
-  }
+  &RDF::Redland::_free_handle($self->{HANDLE});
   warn "RDF::Redland::Storage DESTROY done\n" if $RDF::Redland::Debug;
 }
 

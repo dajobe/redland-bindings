@@ -138,7 +138,7 @@ sub _new_from_object ($$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::URI DESTROY\n" if $RDF::Redland::Debug;
-  if($self->{URI}) {
+  if(&RDF::Redland::_pointer_address($self->{URI})) {
     if(!$self->{DONT_FREE_ME}) {
       &RDF::Redland::CORE::librdf_free_uri($self->{URI});
     }

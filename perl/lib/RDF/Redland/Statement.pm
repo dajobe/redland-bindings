@@ -162,7 +162,7 @@ sub _new_from_object ($$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Statement DESTROY $self\n" if $RDF::Redland::Debug;
-  if($self->{STATEMENT}) {
+  if(&RDF::Redland::_pointer_address($self->{STATEMENT})) {
     &RDF::Redland::CORE::librdf_free_statement($self->{STATEMENT});
   }
   warn "RDF::Redland::Statement DESTROY done\n" if $RDF::Redland::Debug;

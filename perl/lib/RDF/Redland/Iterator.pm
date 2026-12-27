@@ -83,6 +83,7 @@ sub new ($$@) {
   # Keep around a reference to the objects that we use
   # so that perl does not destroy them while we are using them
   $self->{CREATORS}=[@creators];
+  $self->{HANDLE}=&RDF::Redland::_new_handle($object,\&RDF::Redland::CORE::librdf_free_iterator,@creators);
 
   bless ($self, $class);
   return $self;
@@ -92,7 +93,7 @@ sub new ($$@) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Iterator DESTROY\n" if $RDF::Redland::Debug;
-  &RDF::Redland::CORE::librdf_free_iterator($self->{ITERATOR});
+  &RDF::Redland::_free_handle($self->{HANDLE},@{$self->{CREATORS}});
   $self->{CREATORS}=undef;
 }
 

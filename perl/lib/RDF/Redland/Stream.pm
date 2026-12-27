@@ -72,6 +72,7 @@ sub new ($$$) {
   # Keep around a reference to the object that created the stream so
   # that perl destroys us before it.
   $self->{CREATOR}=$creator;
+  $self->{HANDLE}=&RDF::Redland::_new_handle($object,\&RDF::Redland::CORE::librdf_free_stream,$creator);
 
   bless ($self, $class);
   return $self;
@@ -81,8 +82,7 @@ sub new ($$$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Stream DESTROY $self" if $RDF::Redland::Debug;
-  &RDF::Redland::CORE::librdf_free_stream($self->{STREAM})
-    if($self->{STREAM});
+  &RDF::Redland::_free_handle($self->{HANDLE},$self->{CREATOR});
   $self->{CREATOR}=undef;
   warn "RDF::Redland::Stream DESTROY done\n" if $RDF::Redland::Debug;
 }

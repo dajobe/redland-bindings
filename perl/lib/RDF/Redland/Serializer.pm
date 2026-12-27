@@ -91,8 +91,10 @@ sub new ($;$$$) {
 =cut
 
 sub DESTROY ($) {
+  my $self=shift;
   warn "RDF::Redland::Serializer DESTROY\n" if $RDF::Redland::Debug;
-  &RDF::Redland::CORE::librdf_free_serializer(shift->{SERIALIZER});
+  &RDF::Redland::CORE::librdf_free_serializer($self->{SERIALIZER})
+    if &RDF::Redland::_pointer_address($self->{SERIALIZER});
 }
 
 =head1 METHODS

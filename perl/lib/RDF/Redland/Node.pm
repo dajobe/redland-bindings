@@ -310,7 +310,7 @@ sub _new_from_object ($$;$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Node DESTROY $self" if $RDF::Redland::Debug;
-  if($self->{NODE}) {
+  if(&RDF::Redland::_pointer_address($self->{NODE})) {
     &RDF::Redland::CORE::librdf_free_node($self->{NODE});
   }
   warn "RDF::Redland::Node DESTROY done\n" if $RDF::Redland::Debug;

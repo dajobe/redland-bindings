@@ -97,6 +97,7 @@ sub new ($;$$$$) {
 
   $self->{QUERY}=&RDF::Redland::CORE::librdf_new_query($RDF::Redland::World->{WORLD},$language,$reduri,$query_string,$redbaseuri);
   return undef if !$self->{QUERY};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{QUERY},\&RDF::Redland::CORE::librdf_free_query);
 
   bless ($self, $class);
   return $self;
@@ -110,7 +111,7 @@ sub new ($;$$$$) {
 
 sub DESTROY ($) {
   warn "RDF::Redland::Query DESTROY\n" if $RDF::Redland::Debug;
-  &RDF::Redland::CORE::librdf_free_query(shift->{QUERY});
+  &RDF::Redland::_free_handle(shift->{HANDLE});
 }
 
 =head1 METHODS

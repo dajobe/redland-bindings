@@ -86,6 +86,7 @@ sub new ($;$$$) {
 
   $self->{PARSER}=&RDF::Redland::CORE::librdf_new_parser($RDF::Redland::World->{WORLD},$name,$mime_type,$reduri);
   return undef if !$self->{PARSER};
+  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{PARSER},\&RDF::Redland::CORE::librdf_free_parser);
 
   bless ($self, $class);
   return $self;
@@ -99,7 +100,7 @@ sub new ($;$$$) {
 
 sub DESTROY ($) {
   warn "RDF::Redland::Parser DESTROY\n" if $RDF::Redland::Debug;
-  &RDF::Redland::CORE::librdf_free_parser(shift->{PARSER});
+  &RDF::Redland::_free_handle(shift->{HANDLE});
 }
 
 =head1 METHODS

@@ -107,6 +107,59 @@ $Warning_Sub=undef;
 
 $Log_Sub=undef;
 
+
+# Internal functions for freeing librdf objects.
+#
+# When perl exits it first clears every reference to an object, in no
+# useful order, and calls DESTROY for each object that this leaves
+# unreferenced.  The librdf pointers that SWIG returns are objects too, so
+# in DESTROY at that time a pointer may be cleared or only half usable,
+# and references that kept other objects alive may be gone.
+#
+# A handle records what is needed to free a librdf object in a plain hash
+# that is not cleared, and the handles of the objects that must be freed
+# before it.  It is used for objects where the order of freeing matters or
+# that affect when a storage is closed.  The other classes only need to
+# skip freeing when the pointer is not usable.
+
+# Get the address in a SWIG pointer or undef if it is not usable
+sub _pointer_address ($) {
+  my $pointer=shift;
+  return undef if !ref $pointer;
+  # SWIG makes either an object holding the address or a hash tied to one
+  my $object=UNIVERSAL::isa($pointer, 'HASH') ? tied(%$pointer) : $pointer;
+  return ref $object ? $$object : undef;
+}
+
+# Make a handle to free POINTER with function FREE, before any OWNERS
+sub _new_handle ($$@) {
+  my($pointer,$free,@owners)=@_;
+  my $handle={ ADDRESS => _pointer_address($pointer), CLASS => ref $pointer,
+               FREE => $free, DEPENDENTS => {} };
+  for my $owner (@owners) {
+    $owner->{HANDLE}->{DEPENDENTS}->{$handle}=$handle
+      if UNIVERSAL::isa($owner, 'HASH') && $owner->{HANDLE};
+  }
+  return $handle;
+}
+
+# Free the librdf object of a handle, once, after those depending on it
+sub _free_handle ($@) {
+  my($handle,@owners)=@_;
+  for my $owner (@owners) {
+    delete $owner->{HANDLE}->{DEPENDENTS}->{$handle}
+      if UNIVERSAL::isa($owner, 'HASH') && $owner->{HANDLE};
+  }
+
+  my $address=delete $handle->{ADDRESS};
+  return if !$address;
+
+  for my $dependent (values %{delete $handle->{DEPENDENTS}}) {
+    &_free_handle($dependent);
+  }
+  $handle->{FREE}->(bless(\$address, $handle->{CLASS}));
+}
+
 =pod
 
 =head1 NAME
