@@ -55,7 +55,7 @@ RUN=@REDLAND_RUN@
 
 SWIG_OPTS=-I$(srcdir) -DREDLAND_POST_I -DREDLAND_INIT_I -DREDLAND_DECL_I -DREDLAND_TYPEMAP_I
 
-$(PHP_PACKAGE)_wrap.c: @REDLAND_SWIG@ redland-decl.i redland-init.i redland-post.i redland-typemap.i
+$(PHP_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@ redland-decl.i redland-init.i redland-post.i redland-typemap.i
 	swig -v $(PHP_SWIG) $(SWIG_OPTS) -module $(PHP_PACKAGE) -o $@ @REDLAND_SWIG@
 	rm -f $(PHP_PACKAGE).php
 
