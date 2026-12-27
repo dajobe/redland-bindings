@@ -99,6 +99,7 @@ __all__ = [ "Node",
             "Query",
             "RDQLQuery",
             "SPARQLQuery",
+            "QueryResults",
             "debug"]
 
 __version__ = "1.1"
