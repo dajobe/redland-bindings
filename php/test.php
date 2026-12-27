@@ -25,6 +25,26 @@
 
 /* ------------------------------------------------------------------------ */
 
+error_reporting(E_ALL);
+
+$failures=0;
+
+function check($ok, $what) {
+  global $failures;
+  if(!$ok) {
+    print "FAILED: $what\n";
+    $failures++;
+  }
+}
+
+/* Any PHP warning, notice or deprecation message is a test failure */
+function check_error_handler($level, $message, $file, $line) {
+  check(false, "PHP error at $file line $line: $message");
+  return true;
+}
+set_error_handler('check_error_handler');
+
+
 print "Testing Redland...\n";
 $dlls = array("redland.so", "php_redland.dll", "redland.dylib", "redland.bundle");
 foreach ($dlls as $dll) {
@@ -33,28 +53,54 @@ foreach ($dlls as $dll) {
   }
 }
 
+if(!extension_loaded('redland')) {
+  print "FAILED: could not load the redland extension\n";
+  exit(1);
+}
+
 $world=librdf_php_get_world();
+check($world !== null, 'get world');
 
 print "Redland world opened\n";
 
 $storage=librdf_new_storage($world,'hashes','dummy',"new=yes,hash-type='memory'");
+check($storage !== null, 'create storage');
 print "Redland storage created\n";
 
 $model=librdf_new_model($world,$storage,'');
+check($model !== null, 'create model');
 print "Redland model created\n";
 
 $parser=librdf_new_parser($world,'rdfxml','application/rdf+xml',null);
+check($parser !== null, 'create parser');
 print "Redland parser created\n";
 
 $uri=librdf_new_uri($world,'file:../data/dc.rdf');
 
 print "Parsing...\n";
-librdf_parser_parse_into_model($parser,$uri,$uri,$model);
+$status=librdf_parser_parse_into_model($parser,$uri,$uri,$model);
+check($status === 0, 'parse into model');
+check(librdf_model_size($model) === 3, 'model has 3 statements');
 print "Done...\n";
 
 librdf_free_uri($uri);
 
 librdf_free_parser($parser);
+
+
+/* A NULL librdf_uri* or librdf_node* is a PHP null in both directions */
+check(librdf_php_get_null_uri() === null, 'NULL URI is returned as null');
+check(librdf_php_get_null_node() === null, 'NULL node is returned as null');
+$node=librdf_new_node_from_typed_literal($world,'text',null,null);
+check($node !== null, 'null is accepted for a URI argument');
+$caught=false;
+try {
+  librdf_node_to_string($storage);
+} catch (Throwable $e) {
+  $caught=true;
+}
+check($caught, 'argument of the wrong type is rejected');
+librdf_free_node($node);
 
 
 $query = librdf_new_query($world, 'sparql', null, "PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c ?d WHERE { ?a dc:title ?c . OPTIONAL { ?a dc:related ?d } }", null);
@@ -71,13 +117,17 @@ while($results !== null && !librdf_query_results_finished($results)) {
       $nval=librdf_node_to_string($val);
     else
       $nval='(unbound)';
-    print "  ".librdf_query_results_get_binding_name($results, $i)."=".$nval."\n";
+    $name=librdf_query_results_get_binding_name($results, $i);
+    print "  ".$name."=".$nval."\n";
+    if ($name == 'c')
+      check($nval === '"Dave Beckett\'s Home Page"', 'value of ?c');
   }
   print "}\n";
   librdf_query_results_next($results);
 }
 if ($results !== null)
   print "Returned $count results\n";
+check($count === 1, 'query returned 1 result');
 $results=null;
 
 print "\nExecuting query again\n";
@@ -85,17 +135,23 @@ $results=librdf_model_query_execute($model, $query);
 if ($results !== null) {
   $str=librdf_query_results_to_string($results, null, null);
   print "Query results serialized to an XML string size ".strlen($str)." bytes\n";
+  check(strpos($str, "Dave Beckett's Home Page") !== false,
+        'query results as an XML string');
 } else
-  print "Query results couldn't be serialized to an XML string\n";
+  check(false, 'execute query again');
 
 
 $serializer=librdf_new_serializer($world,'rdfxml',null, null);
+check($serializer !== null, 'create serializer');
 print "Redland serializer created\n";
 
 $base=librdf_new_uri($world,'http://example.org/base.rdf');
 
 print "Serializing...\n";
-librdf_serializer_serialize_model_to_file($serializer,'./test-out.rdf',$base,$model);
+$status=librdf_serializer_serialize_model_to_file($serializer,'./test-out.rdf',$base,$model);
+check($status === 0, 'serialize model to file');
+check(strpos(file_get_contents('./test-out.rdf'), "Dave Beckett's Home Page") !== false,
+      'content of the serialized file');
 print "Done...\n";
 
 librdf_free_serializer($serializer);
@@ -106,6 +162,11 @@ librdf_free_model($model);
 
 librdf_free_storage($storage);
 
+
+if ($failures) {
+  print "$failures tests FAILED\n";
+  exit(1);
+}
 
 print "Done\n";
 

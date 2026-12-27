@@ -75,11 +75,13 @@ check-local: test-php
 # to find redland.so (see php.ini for the configuration there)
 # -c $(srcdir) is the only portable way to make it read php.ini
 # from here rather than (also) reading some global php.ini.
-# The alternative to use php -n is only available in PHP 4.3.0 or newer.
+# PHP_INI_SCAN_DIR= stops it reading the system directory of .ini files
+# which load extensions that are not in the build directory.
 #
 # See the manual for the php command:
 #  http://www.php.net/manual/en/features.commandline.php
 #
 # 1.0.11.1: Added -d enable_dl=On because sometimes this test gives a warning"
 test-php: $(PHP_PACKAGE).$(PHP_SO_SUFFIX) $(srcdir)/test.php
-	$(RUN)$(PHP) -d enable_dl=On -c $(srcdir) $(srcdir)/test.php
+	PHP_INI_SCAN_DIR= \
+	  $(RUN)$(PHP) -d enable_dl=On -c $(srcdir) $(srcdir)/test.php
