@@ -1,6 +1,6 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 #
-# example.py - Redland Python 2.0 example code
+# example.py - Redland Python example code
 #
 # Copyright (C) 2000-2005 David Beckett - http://www.dajobe.org/
 # Copyright (C) 2000-2005 University of Bristol - http://www.bristol.ac.uk/
@@ -19,8 +19,6 @@
 # full license terms.
 # 
 #
-
-from __future__ import print_function
 
 import RDF
 

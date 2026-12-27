@@ -1,6 +1,6 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 #
-# example-fetch-and-save.py - Redland Python 2.0 example code
+# example-fetch-and-save.py - Redland Python example code
 #
 # Copyright (C) 2000-2005 David Beckett - http://www.dajobe.org/
 # Copyright (C) 2000-2005 University of Bristol - http://www.bristol.ac.uk/
@@ -21,8 +21,6 @@
 #
 
 # adapted from http://blog.literarymachine.net/?p=5
-
-from __future__ import print_function
 
 import RDF
  

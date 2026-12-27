@@ -69,8 +69,6 @@ answers in QueryResults objects.
 
 """
 
-from __future__ import generators
-
 # TODO:
 # * express failure conditions with Exceptions -- create a class hierarchy
 #   of exceptions for Redland
@@ -78,7 +76,6 @@ from __future__ import generators
 
 
 import copy
-import sys
 import string
 
 __all__ = [ "Node",
@@ -128,16 +125,6 @@ import Redland
 # that module at exit.  The C functions in this module, saved by the classes
 # below, still work for an object that is destroyed after that.
 _Redland = Redland._Redland
-
-if sys.version_info >= (3,0,0):
-  PY3 = True
-  def unicode(s, enc=None):
-    if not isinstance(s, str):
-      return str(s)
-    else:
-      return s
-else:
-  PY3 = False
 
 class RedlandError(Exception):
   """Redland Runtime errors"""
@@ -341,17 +328,10 @@ class Node(_Wrapper):
     if arg is not None:
       if isinstance(arg, str):
         args['literal'] = arg
-      elif not PY3 and isinstance(arg, unicode):
-        import Redland_python
-        args['literal'] = Redland_python.unicode_to_bytes(arg)
       elif isinstance(arg, Uri):
         args['uri'] = arg
       elif isinstance(arg, Node):
         args['node'] = arg
-
-    if not PY3 and 'literal' in args and isinstance(args['literal'], unicode):
-        import Redland_python
-        args['literal'] = Redland_python.unicode_to_bytes(args['literal'])
 
     if 'uri_string' in args:
       self._node=Redland.librdf_new_node_from_uri_string(_world._world,
@@ -434,7 +414,7 @@ class Node(_Wrapper):
     if dt_uri:
       dt_uri = Uri(string=Redland.librdf_uri_to_string(dt_uri))
 
-    return (unicode(Redland.librdf_node_get_literal_value(self._node), 'utf-8'),
+    return (str(Redland.librdf_node_get_literal_value(self._node)),
             Redland.librdf_node_get_literal_value_language(self._node),
             dt_uri)
 
@@ -449,7 +429,7 @@ class Node(_Wrapper):
       dt_uri = Uri(string=Redland.librdf_uri_to_string(dt_uri))
 
     val={
-        'string': unicode(Redland.librdf_node_get_literal_value(self._node), 'utf-8'),
+        'string': str(Redland.librdf_node_get_literal_value(self._node)),
         'language': Redland.librdf_node_get_literal_value_language(self._node),
         'datatype': dt_uri
         }
@@ -466,7 +446,7 @@ class Node(_Wrapper):
       raise NodeTypeError("Can't get blank identifier for node type %s (%d)" % \
             (node_type_name(self.type), self.type))
     else:
-      return unicode(Redland.librdf_node_get_blank_identifier(self._node), 'utf-8')
+      return str(Redland.librdf_node_get_blank_identifier(self._node))
 
   blank = property(_get_blank_identifier, 
           doc = "The blank node identifier")
@@ -476,22 +456,18 @@ class Node(_Wrapper):
 
   def __str__(self):
     """Get a string representation of an RDF Node."""
-    value = self.__unicode__()
-    if PY3:
-      return value
-    else:
-      return value.encode('utf-8')
+    return self.__unicode__()
 
   def __unicode__(self):
     """Get a Unicode string representation of an RDF Node."""
     if self._node is None:
       raise RedlandError("Node is invalid") 
     elif self.is_literal():
-      return unicode(Redland.librdf_node_get_literal_value(self._node), 'utf-8')
+      return str(Redland.librdf_node_get_literal_value(self._node))
     elif self.is_blank():
       return self._get_blank_identifier()
     else:
-      return unicode(self.uri)
+      return str(self.uri)
 
   def __eq__(self,other):
     """Equality of an RDF Node compared to another RDF Node."""
@@ -504,7 +480,7 @@ class Node(_Wrapper):
     return not self == other
 
   def __hash__(self):
-    return hash(unicode(self))
+    return hash(str(self))
 
   def __copy__(self):
     return self._copy_with(Node.__init__, None, node=self)
@@ -581,9 +557,6 @@ class Statement(_Wrapper):
       else:
         if isinstance(subject, Uri) or isinstance(subject, str):
           subject = Node(subject)
-        elif not PY3 and isinstance(subject, unicode):
-          import Redland_python
-          subject = Node(Redland_python.unicode_to_bytes(subject))
         s = Redland.librdf_new_node_from_node(subject._node)
 
       if predicate is None:
@@ -591,9 +564,6 @@ class Statement(_Wrapper):
       else:
         if isinstance(predicate, Uri) or isinstance(predicate, str):
           predicate = Node(predicate)
-        elif not PY3 and isinstance(predicate, unicode):
-          import Redland_python
-          predicate = Node(Redland_python.unicode_to_bytes(predicate))
         p = Redland.librdf_new_node_from_node(predicate._node)
 
       if object is None:
@@ -601,9 +571,6 @@ class Statement(_Wrapper):
       else:
         if isinstance(object, Uri) or isinstance(object, str):
           object = Node(object)
-        elif not PY3 and isinstance(object, unicode):
-          import Redland_python
-          object = Node(Redland_python.unicode_to_bytes(object))
         o = Redland.librdf_new_node_from_node(object._node)
 
       self._statement=Redland.librdf_new_statement_from_nodes(
@@ -677,7 +644,7 @@ class Statement(_Wrapper):
     if self._statement is None:
       raise RedlandError("Statement is invalid")
     else:
-      return unicode(Redland.librdf_statement_to_string(self._statement), 'utf-8')
+      return str(Redland.librdf_statement_to_string(self._statement))
 
   def __eq__(self,other):
     """Equality of an RDF Statement compared to another RDF Statement."""
@@ -1031,9 +998,6 @@ Create a model using an in-memory storage.
       predicate = Node(predicate)
     if isinstance(target, Uri) or isinstance(target, str):
       target = Node(target)
-    elif isinstance(target, str):
-      import Redland_python
-      target = Node(Redland_python.unicode_to_bytes(target))
 
     my_iterator = Redland.librdf_model_get_sources(self._model,
                                                    predicate._node,
@@ -1064,9 +1028,6 @@ Create a model using an in-memory storage.
       source = Node(source)
     if isinstance(target, Uri) or isinstance(target, str):
       target = Node(target)
-    elif isinstance(target, str):
-      import Redland_python
-      target = Node(Redland_python.unicode_to_bytes(target))
 
     my_iterator=Redland.librdf_model_get_arcs(self._model, source._node,
                                               target._node)
@@ -1121,9 +1082,6 @@ Create a model using an in-memory storage.
       predicate = Node(predicate)
     if isinstance(target, Uri) or isinstance(target, str):
       target = Node(target)
-    elif isinstance(target, str):
-      import Redland_python
-      target = Node(Redland_python.unicode_to_bytes(target))
 
     my_node=Redland.librdf_model_get_source(self._model, predicate._node,
                                             target._node)
@@ -1139,9 +1097,6 @@ Create a model using an in-memory storage.
       source = Node(source)
     if isinstance(target, Uri) or isinstance(target, str):
       target = Node(target)
-    elif isinstance(target, str):
-      import Redland_python
-      target = Node(Redland_python.unicode_to_bytes(target))
 
     my_node=Redland.librdf_model_get_arc(self._model, source._node,
                                          target._node)
@@ -1210,18 +1165,12 @@ Create a model using an in-memory storage.
    """
     if isinstance(uri, str):
       uri = Uri(string=uri)
-    elif not PY3 and isinstance(uri, unicode):
-      import Redland_python
-      uri = Uri(string=Redland_python.unicode_to_bytes(uri))
     if uri is None:
       raise TypeError("uri must be a string or RDF.Uri")
     ruri = uri._reduri
 
     if isinstance(type_uri, str):
       type_uri = Uri(string=type_uri)
-    elif not PY3 and isinstance(type_uri, unicode):
-      import Redland_python
-      type_uri = Uri(string=Redland_python.unicode_to_bytes(type_uri))
     if type_uri is not None:
       rtype_uri = type_uri._reduri
     else:
@@ -1248,18 +1197,12 @@ Create a model using an in-memory storage.
    """
     if isinstance(base_uri, str):
       base_uri = Uri(string=base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
       rbase_uri = None
     if isinstance(type_uri, str):
       type_uri = Uri(string=type_uri)
-    elif not PY3 and isinstance(type_uri, unicode):
-      import Redland_python
-      type_uri = Uri(string=Redland_python.unicode_to_bytes(type_uri))
     if type_uri is not None:
       rtype_uri = type_uri._reduri
     else:
@@ -1270,7 +1213,7 @@ Create a model using an in-memory storage.
     return self.to_string()
 
   def __unicode__(self):
-    return unicode(self.to_string(), 'utf-8')
+    return str(self.to_string())
 
   def execute(self,query):
     results = query._execute(self, Redland.librdf_model_query_execute,
@@ -1768,9 +1711,6 @@ Copy an existing URI uri1.
     if arg is not None:
       if isinstance(arg, str):
         args['string'] = arg
-      elif not PY3 and isinstance(arg, unicode):
-        import Redland_python
-        args['string'] = Redland_python.unicode_to_bytes(arg)
       elif isinstance(arg, Uri):
         args['uri'] = arg
 
@@ -1803,10 +1743,10 @@ Copy an existing URI uri1.
 
   def __unicode__(self):
     """Get a Unicode string representation of an RDF URI."""
-    return unicode(Redland.librdf_uri_to_string(self._reduri), 'utf-8')
+    return str(Redland.librdf_uri_to_string(self._reduri))
 
   def __hash__(self):
-    return hash(unicode(self))
+    return hash(str(self))
   
   def __eq__(self,other):
     """Equality of RDF URI to another RDF URI."""
@@ -1892,9 +1832,6 @@ standard configuration of Raptor.
     """
     if isinstance(uri, str):
       uri = Uri(string=uri)
-    elif not PY3 and isinstance(uri, unicode):
-      import Redland_python
-      uri = Uri(string=Redland_python.unicode_to_bytes(uri))
     if base_uri is None:
       base_uri=uri
     my_stream=Redland.librdf_parser_parse_as_stream(self._parser,
@@ -1912,15 +1849,8 @@ standard configuration of Raptor.
     """
     if isinstance(base_uri, str):
       base_uri = Uri(string=base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is None:
       raise RedlandError("A base URI is required when parsing a string")
-
-    if not PY3 and isinstance(string, unicode):
-      import Redland_python
-      string=Redland_python.unicode_to_bytes(string)
 
     my_stream=Redland.librdf_parser_parse_string_as_stream(self._parser,
       string, base_uri._reduri)
@@ -1942,14 +1872,8 @@ standard configuration of Raptor.
 
     if isinstance(uri, str):
       uri = Uri(string = uri)
-    elif not PY3 and isinstance(uri, unicode):
-      import Redland_python
-      uri = Uri(string=Redland_python.unicode_to_bytes(uri))
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is None:
       base_uri = uri
 
@@ -1981,19 +1905,12 @@ standard configuration of Raptor.
     """
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is None:
       raise RedlandError("A base URI is required when parsing a string")
 
     if handler is not None:
       import Redland_python
       Redland_python.set_callback(handler)
-
-    if not PY3 and isinstance(string, unicode):
-      import Redland_python
-      string=Redland_python.unicode_to_bytes(string)
 
     rc=Redland.librdf_parser_parse_string_into_model(self._parser, string,
                                            base_uri._reduri, model._model)
@@ -2127,9 +2044,6 @@ class Query(_Wrapper):
     if querystring is None:
       raise RedlandError("No query string given")
 
-    if not PY3 and isinstance(querystring, unicode):
-      querystring = querystring.encode('utf-8')
-
     if query_uri is not None:
       ruri = query_uri._reduri
     else:
@@ -2143,7 +2057,7 @@ class Query(_Wrapper):
     global _world
     global _debug
     if _debug:
-      print("Creating query for language '"+query_language+"', base '"+unicode(rbase_uri)+"': "+querystring)
+      print("Creating query for language '"+query_language+"', base '"+str(rbase_uri)+"': "+querystring)
 
     self._query = Redland.librdf_new_query(_world._world, query_language, ruri, querystring, rbase_uri)
     self.result_stream = None
@@ -2339,9 +2253,6 @@ class QueryResults(_Wrapper):
     """Serialize to filename name in syntax format_uri using the optional base URI."""
     if isinstance(format_uri, str):
       format_uri = Uri(string = format_uri)
-    elif not PY3 and isinstance(format_uri, unicode):
-      import Redland_python
-      format_uri = Uri(string=Redland_python.unicode_to_bytes(format_uri))
     else:
       format_uri = None
 
@@ -2352,9 +2263,6 @@ class QueryResults(_Wrapper):
 
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
@@ -2370,16 +2278,13 @@ class QueryResults(_Wrapper):
       return serializer.serialize_model_to_string(tmpmodel, base_uri)
 
     if self.is_boolean():
-      return unicode(self.get_boolean())
+      return str(self.get_boolean())
 
     if not self.is_bindings():
       raise RedlandError("Unknown query result format cannot be written as a string")
     
     if isinstance(format_uri, str):
       format_uri = Uri(string = format_uri)
-    elif not PY3 and isinstance(format_uri, unicode):
-      import Redland_python
-      format_uri = Uri(string=Redland_python.unicode_to_bytes(format_uri))
     else:
       format_uri = None
 
@@ -2389,9 +2294,6 @@ class QueryResults(_Wrapper):
       rformat_uri = None
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
@@ -2466,9 +2368,6 @@ class Serializer(_Wrapper):
        optional base URI."""
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
@@ -2480,9 +2379,6 @@ class Serializer(_Wrapper):
     """Serialize to a string using the optional base URI."""
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
@@ -2493,9 +2389,6 @@ class Serializer(_Wrapper):
     """Serialize a stream to a string using the optional base URI."""
     if isinstance(base_uri, str):
       base_uri = Uri(string = base_uri)
-    elif not PY3 and isinstance(base_uri, unicode):
-      import Redland_python
-      base_uri = Uri(string=Redland_python.unicode_to_bytes(base_uri))
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
@@ -2509,9 +2402,6 @@ class Serializer(_Wrapper):
     if not isinstance(uri, Uri):
       if isinstance(uri, str):
         uri = Uri(string=uri)
-      elif not PY3 and isinstance(uri, unicode):
-        import Redland_python
-        uri = Uri(string=Redland_python.unicode_to_bytes(uri))
       else:
         raise TypeError("uri must be string or RDF.Uri")
 
@@ -2522,9 +2412,6 @@ class Serializer(_Wrapper):
     if not isinstance(uri, Uri):
       if isinstance(uri, str):
         uri = Uri(string=uri)
-      elif not PY3 and isinstance(uri, unicode):
-        import Redland_python
-        uri = Uri(string=Redland_python.unicode_to_bytes(uri))
       else:
         raise TypeError("uri must be string or RDF.Uri")
     Redland.librdf_serializer_set_feature(self._serializer,uri._reduri,value)
@@ -2534,9 +2421,6 @@ class Serializer(_Wrapper):
     if not isinstance(uri, Uri):
       if isinstance(uri, str):
         uri = Uri(string=uri)
-      elif not PY3 and isinstance(uri, unicode):
-        import Redland_python
-        uri = Uri(string=Redland_python.unicode_to_bytes(uri))
       else:
         raise TypeError("uri must be string or RDF.Uri")
     Redland.librdf_serializer_set_namespace(self._serializer, uri._reduri, prefix)

@@ -1,8 +1,6 @@
 # GRDDL parsing with URI filtering
 # This file is in the public domain
 
-from __future__ import print_function
-
 import RDF
 
 source="http://www.w3.org/People/Connolly/"

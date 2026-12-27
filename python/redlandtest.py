@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 # 
 # redlandtest.py - Redland Python RDF model unit tests
 #

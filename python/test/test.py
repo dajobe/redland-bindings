@@ -1,5 +1,5 @@
 #
-# test.py - Redland Python 2.0 test code
+# test.py - Redland Python test code
 #
 # Copyright (C) 2000-2004 David Beckett - http://www.dajobe.org/
 # Copyright (C) 2000-2004 University of Bristol - http://www.bristol.ac.uk/
