@@ -34,7 +34,7 @@ use vars qw(@ISA);
 
 =head1 NAME
 
-RDF::Redland::XMLLiteralNode - Redland RDF URI Node Class
+RDF::Redland::XMLLiteralNode - Redland RDF XML Literal Node Class
 
 =head1 SYNOPSIS
 

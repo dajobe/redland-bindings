@@ -140,7 +140,7 @@ and L<RDF::Redland::RSS>.
 =item set_log_handler SUB
 
 Set I<SUB> as the subroutine to be called on any Redland error, warning
-or log message.  The subroutine must have the followign signature:
+or log message.  The subroutine must have the following signature:
 
 
   sub handler ($$$$$$$$$) {
