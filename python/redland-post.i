@@ -23,21 +23,8 @@
 
 void librdf_python_world_init(librdf_world *world);
 
-#if PY_MAJOR_VERSION >= 3
 PyObject*
-#else
-void
-#endif
 SWIG_init(void);
-
-#if PY_MAJOR_VERSION >= 3
-#define PyInt_AS_LONG PyLong_AsLong
-/* Older versions of SWIG define this for Python 3 */
-#ifndef PyInt_Check
-#define PyInt_Check PyLong_Check
-#endif
-#define PyString_FromStringAndSize PyBytes_FromStringAndSize
-#endif
 
 static PyObject *librdf_python_callback = NULL;
 
@@ -118,8 +105,8 @@ librdf_call_python_message(int code, int level, int facility,
   result = PyObject_CallObject(librdf_python_callback, arglist);
   Py_DECREF(arglist);
   if(result) {
-    if(PyInt_Check(result))
-      rc=(int)PyInt_AS_LONG(result);
+    if(PyLong_Check(result))
+      rc=(int)PyLong_AsLong(result);
     
     Py_DECREF(result);
    }
@@ -145,62 +132,17 @@ librdf_python_unicode_to_bytes(PyObject *dummy, PyObject *args)
 {
   PyObject *result = NULL;
   PyObject *unicod;
-#if PY_MAJOR_VERSION >= 3
+
   if (PyArg_ParseTuple(args, "U:unicode_to_bytes", &unicod)) {
     Py_ssize_t output_len;
     const char *output = PyUnicode_AsUTF8AndSize(unicod, &output_len);
 
-    /* include the terminating NUL as is done for Python 2 */
+    /* include the terminating NUL */
     if(output)
       result = PyBytes_FromStringAndSize(output, output_len + 1);
   }
 
   return result;
-#else
-  char *output = NULL;
-
-  if (PyArg_ParseTuple(args, "U:unicode_to_bytes", &unicod)) {
-    Py_UNICODE* input=(Py_UNICODE*)PyUnicode_AS_DATA(unicod);
-    /* turn size of Python Unicode string - UCS2 encoded into size
-     * needed for UTF-8 encoded C-string 
-     */
-    size_t input_len = PyUnicode_GET_SIZE(unicod);
-    size_t output_len;
-    int i, j;
-    
-    /* Turn Unicode string length into max possible UTF-8 length (1-3
-     * bytes/char)
-     */
-    output_len = (3 * input_len);
-
-    output = (char*)malloc(output_len + 1);
-    if(!output) {
-      PyErr_SetString(PyExc_MemoryError, "Out of memory");
-      goto failure;
-    }
-
-    j = 0;
-    for(i=0; i < input_len; i++) {
-      int size = raptor_unicode_utf8_string_put_char((unsigned long)input[i], 
-                                                     (unsigned char*)&output[j],
-                                                     output_len - j);
-      if(size <= 0) {
-        PyErr_SetString(PyExc_ValueError, "Invalid input Unicode");
-        goto failure;
-      }
-
-      j += size;
-    } 
-    output[j] = '\0';
-
-    result = PyString_FromStringAndSize(output, j + 1);
-  }
-
- failure:
-  if(output)
-    free(output);
-  return result;
-#endif
 }
 
 
@@ -221,8 +163,8 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
   result = PyObject_CallObject(callback, arglist);
   Py_DECREF(arglist);
   if(result) {
-    if(PyInt_Check(result))
-      rc=(int)PyInt_AS_LONG(result);
+    if(PyLong_Check(result))
+      rc=(int)PyLong_AsLong(result);
     
     Py_DECREF(result);
   } else
@@ -301,7 +243,6 @@ static PyMethodDef librdf_python_methods [] = {
   {NULL, NULL, 0, NULL}        /* Sentinel */
 };
 
-#if PY_MAJOR_VERSION >= 3
 static struct PyModuleDef librdf_python_moduledef = {
   PyModuleDef_HEAD_INIT,
   "Redland_python",
@@ -313,7 +254,6 @@ static struct PyModuleDef librdf_python_moduledef = {
   NULL, /* GC clearing*/
   NULL  /* free during deallocation */
 };
-#endif
 
 /*
  * stores a redland error message for later
@@ -399,13 +339,9 @@ librdf_python_world_init(librdf_world *world)
   PyObject* rdf_module;
   const char *module_name="RDF";
 
-#if PY_MAJOR_VERSION >= 3
   module = PyModule_Create(&librdf_python_moduledef);
   dict = PyImport_GetModuleDict();
   PyDict_SetItemString(dict, "Redland_python", module);
-#else
-  module = Py_InitModule("Redland_python", librdf_python_methods);
-#endif
   dict = PyModule_GetDict(module); /* borrowed reference */
 
   tuple = Py_BuildValue ("(iii)", librdf_version_major, librdf_version_minor,
