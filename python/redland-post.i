@@ -32,6 +32,10 @@ SWIG_init(void);
 
 #if PY_MAJOR_VERSION >= 3
 #define PyInt_AS_LONG PyLong_AsLong
+/* Older versions of SWIG define this for Python 3 */
+#ifndef PyInt_Check
+#define PyInt_Check PyLong_Check
+#endif
 #define PyString_FromStringAndSize PyBytes_FromStringAndSize
 #endif
 
@@ -111,7 +115,7 @@ librdf_call_python_message(int code, int level, int facility,
     fprintf(stderr, "librdf_call_python_message: Out of memory\n");
     return 0;
   }
-  result = PyEval_CallObject(librdf_python_callback, arglist);
+  result = PyObject_CallObject(librdf_python_callback, arglist);
   Py_DECREF(arglist);
   if(result) {
     if(PyInt_Check(result))
@@ -141,6 +145,18 @@ librdf_python_unicode_to_bytes(PyObject *dummy, PyObject *args)
 {
   PyObject *result = NULL;
   PyObject *unicod;
+#if PY_MAJOR_VERSION >= 3
+  if (PyArg_ParseTuple(args, "U:unicode_to_bytes", &unicod)) {
+    Py_ssize_t output_len;
+    const char *output = PyUnicode_AsUTF8AndSize(unicod, &output_len);
+
+    /* include the terminating NUL as is done for Python 2 */
+    if(output)
+      result = PyBytes_FromStringAndSize(output, output_len + 1);
+  }
+
+  return result;
+#else
   char *output = NULL;
 
   if (PyArg_ParseTuple(args, "U:unicode_to_bytes", &unicod)) {
@@ -184,6 +200,7 @@ librdf_python_unicode_to_bytes(PyObject *dummy, PyObject *args)
   if(output)
     free(output);
   return result;
+#endif
 }
 
 
@@ -201,7 +218,7 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
     fprintf(stderr, "librdf_call_python_uri_filter: Out of memory\n");
     return 0;
   }
-  result = PyEval_CallObject(callback, arglist);
+  result = PyObject_CallObject(callback, arglist);
   Py_DECREF(arglist);
   if(result) {
     if(PyInt_Check(result))
