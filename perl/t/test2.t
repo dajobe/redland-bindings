@@ -23,7 +23,7 @@
 
 ######################### We start with some black magic to print on failure.
 
-BEGIN { $| = 1; print "1..7\n"; }
+BEGIN { $| = 1; print "1..8\n"; }
 END {print "not ok 1\n" unless $loaded;}
 use RDF::Redland;
 $loaded = 1;
@@ -127,6 +127,21 @@ $serializer->serialize_model_to_file("test-out.rdf", undef, $model);
 
 print "ok $test\n";
 $test++;
+
+
+# Query with the default query language
+my $query=new RDF::Redland::Query("SELECT ?s ?o WHERE { ?s <http://purl.org/dc/elements/1.1/creator> ?o }");
+my $results=$query ? $query->execute($model) : undef;
+if($results && !$results->finished &&
+   $results->binding_value(1)->literal_value eq "Dave Beckett") {
+  print "ok $test\n";
+} else {
+  warn "RDF::Redland::Query with the default query language failed\n";
+  print "not ok $test\n";
+}
+$test++;
+$results=undef;
+$query=undef;
 
 
 # This happens automatically at the end of scope, but can be forced.

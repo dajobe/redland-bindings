@@ -97,7 +97,6 @@ __all__ = [ "Node",
             "NTriplesParser",
             "NS",
             "Query",
-            "RDQLQuery",
             "SPARQLQuery",
             "QueryResults",
             "debug"]
@@ -2034,12 +2033,6 @@ class Query(object):
 
 # end class Query
 
-
-class RDQLQuery(Query):
-  """Redland RDQL Query class"""
-  def __init__(self, querystring, base_uri=None):
-    Query.__init__(self, querystring = querystring, base_uri = base_uri,
-                   query_language = "rdql")
 
 class SPARQLQuery(Query):
   """Redland SPARQL Query class"""

@@ -73,7 +73,7 @@ with optional base URI I<BASE-URI>
 IN QUERY language I<QUERY-LANG> or query language URI I<QUERY-LANG-URI>
 (both can be undef).
 If I<QUERY-LANG-URI> is omitted, the current directory is used as the base URI.
-If I<QUERY-LANG-NAME> is undef, the default query language "rdql" is used. 
+If I<QUERY-LANG-NAME> is undef, the default query language "sparql" is used. 
 If I<BASE-URI> is omitted, no base URI is used.
 
 =cut
@@ -86,7 +86,7 @@ sub new ($;$$$$) {
   my $self  = {};
   my $redbaseuri = undef;
   my $reduri = undef;
-  $language ||= "rdql";
+  $language ||= "sparql";
 
   if(defined $base_uri) {
     $redbaseuri=$base_uri->{URI};
