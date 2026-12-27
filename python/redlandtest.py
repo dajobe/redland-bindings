@@ -264,6 +264,34 @@ class RedlandStreamsCase(unittest.TestCase):
                 {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
                  "dc": "http://purl.org/dc/elements/1.1/"})
 
+    def testParseResults(self):
+        # An error handler stops a failure from raising an exception
+        errors = []
+        def handler(*args):
+            errors.append(args)
+            return 1
+
+        good = "file:../data/dc.ttl"
+        missing = "file:../data/no-such-file.ttl"
+        base = "http://example.org/"
+
+        # Use a new parser each time as Raptor 2.0.16 may read uninitialised
+        # memory when a Turtle parser is used again
+        self.assertTrue(TurtleParser().parse_into_model(self.model, good,
+                handler=handler))
+        self.assertTrue(TurtleParser().parse_string_into_model(self.model,
+                "<a> <b> <c> .", base, handler=handler))
+        self.assertTrue(self.model.load(good, name="turtle", handler=handler))
+        self.assertEqual(errors, [])
+
+        self.assertFalse(TurtleParser().parse_into_model(self.model, missing,
+                handler=handler))
+        self.assertFalse(TurtleParser().parse_string_into_model(self.model,
+                "<a> <b> .", base, handler=handler))
+        self.assertFalse(self.model.load(missing, name="turtle",
+                handler=handler))
+        self.assertTrue(len(errors) >= 3)
+
 class RedlandModelGeneral (unittest.TestCase):
     def setUp (self):
         self.storage = HashStorage("test", options="hash-type='bdb'")

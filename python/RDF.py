@@ -1130,7 +1130,7 @@ Create a model using an in-memory storage.
       import Redland_python
       Redland_python.reset_callback()
 
-    return (rc != None)
+    return (rc == 0)
 
   def to_string(self, base_uri=None, name="", mime_type="", type_uri=None):
     """Serialize the Model to a syntax.
@@ -1823,7 +1823,7 @@ standard configuration of Raptor.
       import Redland_python
       Redland_python.reset_callback()
 
-    return (rc != None)
+    return (rc == 0)
 
   def parse_string_into_model(self, model, string, base_uri, handler = None):
     """Parse into the Model model from the content string
@@ -1857,7 +1857,7 @@ standard configuration of Raptor.
       import Redland_python
       Redland_python.reset_callback()
 
-    return (rc != None)
+    return (rc == 0)
 
   def get_feature(self, uri):
     """Return the Node value of Parser feature URI uri"""
