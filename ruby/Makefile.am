@@ -86,16 +86,20 @@ test-example: $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX) $(srcdir)/example.rb
 	$(RUN)$(RUBY) -I. -I$(srcdir)/lib \
 	  $(srcdir)/example.rb file:$(srcdir)/../data/dc.rdf raptor
 
+# The sources are UTF-8 whatever the locale is
 docs: $(RDOC_STAMP)
 $(RDOC_STAMP):
 	mkdir -p $(RDOC_DIR); \
 	outdir=`cd $(RDOC_DIR); pwd`; \
 	rm -rf $$outdir; \
-	here=`pwd`; \
 	cd $(srcdir)/lib; \
-	rdoc --quiet --fmt html --charset 'utf-8' --inline-source --op $$outdir --title "Redland Ruby API RDoc" --exclude convert_owl.rb --exclude constants.rb --exclude convertfoaf.rb && touch $$here/$@
-	echo "Install JQuery full source replacing rdoc's minimized"
-	cp jquery-1.7.2.js $(RDOC_DIR)/js/jquery.js
+	RUBYOPT=-EUTF-8 rdoc --quiet --fmt html --charset 'utf-8' --inline-source --op $$outdir --title "Redland Ruby API RDoc" --exclude convert_owl.rb --exclude constants.rb --exclude convertfoaf.rb --exclude Makefile
+	@jquery=$(RDOC_DIR)/js/jquery.js; \
+	if test -f $$jquery || test -h $$jquery; then \
+	  echo "Install JQuery full source replacing rdoc's minimized"; \
+	  rm -f $$jquery && cp $(srcdir)/jquery-1.7.2.js $$jquery; \
+	fi
+	touch $@
 
 clean-local:
 	rm -rf $(RDOC_DIR) $(RDOC_STAMP)
