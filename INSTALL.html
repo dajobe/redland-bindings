@@ -155,10 +155,11 @@ docs above for more information on the options.
 </p></dd>
 
 <dt><code>--with-python-get-python-lib-args</code>=<em>ARGS</em><br /></dt>
-<dd><p>Set the arguments for the Python
-<code>distutils.sysconfig</code> function
-<a href="http://docs.python.org/distutils/apiref.html#module-distutils.sysconfig"><code>get_python_lib()</code></a> which determines the install directory
-for the shared object for the python binding. The default value is ''
+<dd><p>Set the arguments that determine the install directory for the
+shared object for the python binding.  These are
+<em>PLAT_SPECIFIC</em>,<em>STANDARD_LIB</em>,<em>PREFIX</em> as taken
+by the <code>get_python_lib()</code> function of the former Python
+<code>distutils.sysconfig</code> module.  The default value is ''
 which puts the installed objects in the general library dir for
 third-party extensions.  Other useful values are probably '1' which
 returns the platform-dependent library dir and '1,1' which returns
@@ -176,8 +177,9 @@ set for the current system.  Cygwin example:</p>
 </dd>
 
 <dt><code>--with-python-libext</code>=<em>.EXT</em><br /></dt>
-<dd><p>Set the python shared library link extension (default <code>.so</code>).
-Useful on systems where .so does not work as a shared library extension.
+<dd><p>Set the python shared library link extension.  The default is
+the extension that Python reports for its extension modules, such as
+<code>.so</code> or <code>.cpython-313-x86_64-linux-gnu.so</code>.
 Cygwin example:</p>
 <pre>
   -with-python-libext=.dll

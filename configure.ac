@@ -281,8 +281,9 @@ if test "X$PYTHON" != X; then
   fi
 
   if test "X$PYTHON_LIBEXT" = X; then
-    python_default_libext=`$PYTHON -c 'from distutils import sysconfig; print(sysconfig.get_config_var("SO"))'`
-    AC_ARG_WITH(python-libext, [  --with-python-libext(=EXT) Python shared library file extension (default .so)], with_python_libext="$withval", with_python_libext=$python_default_libext)
+    # Python 3 calls this EXT_SUFFIX and Python 2 calls it SO
+    python_default_libext=`$PYTHON -c 'import sysconfig; print(sysconfig.get_config_var("EXT_SUFFIX") or sysconfig.get_config_var("SO") or ".so")'`
+    AC_ARG_WITH(python-libext, [  --with-python-libext(=EXT) Python shared library file extension (default from Python)], with_python_libext="$withval", with_python_libext=$python_default_libext)
     if test "X$with_python_libext" != X; then
       PYTHON_LIBEXT=$with_python_libext
     fi
@@ -295,18 +296,46 @@ if test "X$PYTHON" != X; then
   if test "X$PYTHON_INCLUDES" != X; then
     AC_MSG_RESULT(using user includes: $PYTHON_INCLUDES)
   else
-    python_includes=`$PYTHON -c 'from distutils import sysconfig; print(sysconfig.get_python_inc())'`
+    python_includes=`$PYTHON -c 'import sysconfig; print(sysconfig.get_config_var("INCLUDEPY"))'`
     PYTHON_INCLUDES="-I$python_includes"
     AC_MSG_RESULT($PYTHON_INCLUDES)
   fi
 
-  AC_ARG_WITH(python-get-python-lib-args, [  --with-python-get-python-lib-args=ARGS Set args for Python distutils.sysconfig.get_python_lib() function (default '')], get_python_lib_args="$withval", get_python_lib_args="")
+  AC_ARG_WITH(python-get-python-lib-args, [  --with-python-get-python-lib-args=ARGS Set args PLAT_SPECIFIC,STANDARD_LIB,PREFIX for finding the Python library directory (default '')], get_python_lib_args="$withval", get_python_lib_args="")
 
   AC_MSG_CHECKING(Python libs)
   if test "X$PYTHON_LIB" != X; then
     AC_MSG_RESULT(using user lib: $PYTHON_LIB)
   else
-    PYTHON_LIB=`$PYTHON -c "import distutils.sysconfig; print(distutils.sysconfig.get_python_lib($get_python_lib_args))"`
+    # This takes the same arguments as the distutils.sysconfig function
+    # that was removed in Python 3.12.  The default sysconfig scheme of
+    # Debian and Fedora is for /usr/local so use the scheme for system
+    # packages if there is one, unless in a virtual environment.
+    python_lib_script='
+import sys, sysconfig
+
+def get_python_lib(plat_specific=0, standard_lib=0, prefix=None):
+  name = (plat_specific and "plat" or "pure") + "lib"
+  if standard_lib:
+    name = (plat_specific and "plat" or "") + "stdlib"
+
+  schemes = ()
+  args = dict()
+  if prefix and prefix != sys.prefix:
+    schemes = ("posix_venv", "posix_prefix")
+    bases = ("base", "platbase", "installed_base", "installed_platbase")
+    args = dict(vars=dict((base, prefix) for base in bases))
+  elif sys.prefix == getattr(sys, "base_prefix", sys.prefix):
+    schemes = ("deb_system", "rpm_prefix")
+
+  for scheme in schemes:
+    if scheme in sysconfig.get_scheme_names():
+      args.update(scheme=scheme)
+      break
+  return sysconfig.get_path(name, **args)
+'
+    PYTHON_LIB=`$PYTHON -c "$python_lib_script
+print(get_python_lib($get_python_lib_args))"`
     AC_MSG_RESULT($PYTHON_LIB)
   fi
 
