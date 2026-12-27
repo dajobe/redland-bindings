@@ -81,10 +81,15 @@ $(PERL_MAKEFILE): $(srcdir)/Makefile.PL lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 	fi
 	VERSION=$(VERSION) LDFLAGS="$(AM_LDFLAGS)" CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" SWIG="$(REDLAND_SWIG)" $(PERL) Makefile.PL $(PERL_MAKEMAKER_ARGS)
 
+# MakeMaker adds the files listed in the .packlist under SITEARCHEXP to
+# the one it installs.  Use the .packlist in the install directory so
+# that it never lists files outside DESTDIR.
+PERL_PACKLIST_ARGS=SITEARCHEXP='$$(DESTINSTALLSITEARCH)'
+
 -perl install-perl: $(PERL_MAKEFILE)
 	@target=`echo $@ | sed -e 's/-perl//'`; \
-	echo $(MAKE) -f $(PERL_MAKEFILE) $$target; \
-	$(MAKE) -f $(PERL_MAKEFILE) $$target
+	echo $(MAKE) -f $(PERL_MAKEFILE) $(PERL_PACKLIST_ARGS) $$target; \
+	$(MAKE) -f $(PERL_MAKEFILE) $(PERL_PACKLIST_ARGS) $$target
 
 test-perl: $(PERL_MAKEFILE)
 	$(RUN)$(MAKE) -f $(PERL_MAKEFILE) test
@@ -115,3 +120,12 @@ clean-local:
 
 # See this is the fake bit
 install-fakeDATA: install-perl
+
+# The MakeMaker uninstall target only prints a warning, so replace the
+# command it runs to remove the files listed in the .packlist
+uninstall-local:
+	if test -r $(PERL_MAKEFILE); then \
+	  $(MAKE) -f $(PERL_MAKEFILE) $(PERL_PACKLIST_ARGS) \
+	    UNINSTALL="$(PERL) -MExtUtils::Install -e 'uninstall(shift,1) for grep { -f } @ARGV'" \
+	    uninstall; \
+	fi
