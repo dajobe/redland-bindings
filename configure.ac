@@ -161,11 +161,8 @@ if test "X$PHP_CONFIG" != X ; then
   PHP_INCLUDES=`$PHP_CONFIG --includes`
   PHP_EXTENSION_DIR=`$PHP_CONFIG --extension-dir`
 
-  if test $PHP_VERSION '>' 5.0.0; then
-    PHP_SWIG="-php5"
-  else
-    PHP_SWIG="-php4"
-  fi
+  # SWIG 4.1+ generates code for PHP 8 or newer with this option
+  PHP_SWIG="-php7"
 
   # Configure these if PHP_SO_SUFFIX is missing
   if test "X$PHP_SO_SUFFIX" = "X"; then 
@@ -492,6 +489,16 @@ if test "X$PHP_VERSION" != X; then
 fi
 AC_MSG_RESULT($with_php)
 AC_SUBST(PHP_VERSION)
+
+if test $with_php = yes -a "X$PHP_VERSION" != X; then
+  PHP_VERSION_MAJOR=`echo $PHP_VERSION | $AWK -F. '{printf("%d\n", $1)};'`
+  if test $PHP_VERSION_MAJOR -lt 8; then
+    AC_MSG_ERROR(PHP version $PHP_VERSION found. The PHP interface requires PHP 8.0.0 or newer)
+  fi
+  if test "X$SWIG" != X && test $SWIG_VERSION_DEC -lt 40100; then
+    AC_MSG_WARN(SWIG $SWIG_VERSION found. Generating the PHP interface requires SWIG 4.1.0 or newer)
+  fi
+fi
 
 
 AC_ARG_WITH(ruby, [  --with-ruby(=RUBY)      Enable the Ruby interface], with_ruby="$withval", with_ruby="no")

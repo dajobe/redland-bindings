@@ -1,7 +1,7 @@
 %typemap(in) librdf_uri* %{
-  if(SWIG_ConvertPtr(*$input, (void **) &$1, SWIGTYPE_p_librdf_uri_s, 0) < 0) {
+  if(SWIG_ConvertPtr(&$input, (void **) &$1, SWIGTYPE_p_librdf_uri_s, 0) < 0) {
     /* Allow NULL from php for librdf_uri* */
-    if ((*$input)->type==IS_NULL)
+    if (Z_TYPE($input)==IS_NULL)
       $1=NULL;
    else
       SWIG_PHP_Error(E_ERROR, "Type error in argument $argnum of $symname. Expected $1_descriptor");
@@ -9,9 +9,9 @@
 %}
 
 %typemap(in) librdf_node* %{
-  if(SWIG_ConvertPtr(*$input, (void **) &$1, SWIGTYPE_p_librdf_node_s, 0) < 0) {
+  if(SWIG_ConvertPtr(&$input, (void **) &$1, SWIGTYPE_p_librdf_node_s, 0) < 0) {
     /* Allow NULL from php for librdf_node* */
-    if ((*$input)->type==IS_NULL)
+    if (Z_TYPE($input)==IS_NULL)
       $1=NULL;
    else
       SWIG_PHP_Error(E_ERROR, "Type error in argument $argnum of $symname. Expected $1_descriptor");
@@ -26,15 +26,7 @@
   }
 %}
 
-%pragma(php4) phpinfo="
-   php_info_print_table_start();
-   php_info_print_table_header(2, \"Redland RDF Support\", \"enabled\");
-   php_info_print_table_row(2, \"redland librdf version\", librdf_version_string);
-   php_info_print_table_row(2, \"redland php bindings version\", REDLAND_BINDINGS_VERSION);
-   php_info_print_table_end();
-"
-
-%pragma(php5) phpinfo="
+%pragma(php) phpinfo="
    php_info_print_table_start();
    php_info_print_table_header(2, \"Redland RDF Support\", \"enabled\");
    php_info_print_table_row(2, \"redland librdf version\", librdf_version_string);

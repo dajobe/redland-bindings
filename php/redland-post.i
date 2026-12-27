@@ -110,7 +110,7 @@ librdf_php_check_exception(void)
   if(librdf_php_log_level >= LIBRDF_LOG_WARN)
     zend_throw_exception(redland_exception_ptr,
                          librdf_php_log_message,
-                         librdf_php_log_code TSRMLS_CC);
+                         librdf_php_log_code);
 #endif
   
   librdf_php_log_code=0;
@@ -129,11 +129,10 @@ librdf_php_world_init(void)
     librdf_world_open(librdf_php_world);
 
 #if PHP_MAJOR_VERSION >= 5
-    exception_ce = zend_exception_get_default();
+    exception_ce = zend_ce_exception;
     INIT_CLASS_ENTRY(ee_ce, "RedlandException", NULL);
     redland_exception_ptr = zend_register_internal_class_ex(&ee_ce, 
-                                                            exception_ce, 
-                                                            NULL TSRMLS_CC);
+                                                            exception_ce);
 #endif
 
     memset(&librdf_php_locator, '\0', sizeof(raptor_locator));
