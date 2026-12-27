@@ -111,7 +111,7 @@ __author__ = 'Dave Beckett - http://www.dajobe.org/, Edd Dumbill <edd@usefulinc.
 #   Use two underscores "(class-private names,
 #     enforced by Python 1.4) in those cases where it is important
 #     that only the current class accesses an attribute"
-#      -- http://python.sourceforge.net/peps/pep-0008.html
+#      -- https://peps.python.org/pep-0008/
 
 _debug = 0
 _world = None
