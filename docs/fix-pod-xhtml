@@ -21,8 +21,11 @@ my $doc_title;
 
 my($file)=@ARGV;
 
-my($pod_rdf_rel)=($file =~ m%^pod/RDF/%) ? '../' : '';
+my($pod_rdf_rel)=($file =~ m%^pod/RDF/Redland/%) ? '../' : '';
 my($pod_rdf_redland_rel)=($file =~ m%^pod/RDF/Redland/%) ? '' : 'Redland/';
+
+# True in the body, outside <pre>
+my $in_text=0;
 
 open(OUT, ">$file") or die "$progname: Cannot create $file - $!\n";
 print OUT qq{<?xml version="1.0" encoding="iso-8859-1"?>\n};
@@ -34,12 +37,23 @@ while(<IN>) {
     s%<title>(.*?)</title>%<title>$main_title - $doc_title</title>%;
   }
 
-  next if /^\s*<link|meta/i;
+  # tidy writes an XML declaration too and only one is allowed
+  next if /^<\?xml /;
+
+  next if /^\s*<(?:link|meta)\b/i;
 
   s'(id|name)="([^"]+)"'my($a,$v)=($1,$2); $v=~ s/%/_/g; qq{$a="$v"}'eg;
 
-  s%<h1>%<h2>%; s%</h1>%</h2>%;
+  s%<h1\b%<h2%g; s%</h1>%</h2>%g;
   s%<hr />%%;
+
+  # Newer versions of pod2html leave out the href for classes they cannot find
+  s%<a>(RDF(?:::\w+)+)</a>%my($c,$p)=($1,$1); $p =~ s|::|/|g; qq{<a href="/docs/pod/$p.html">$c</a>}%eg;
+
+  # ... and do not link URLs in text; leave code, tags and links alone
+  $in_text=0 if /<pre\b/;
+  s%(<a\b.*?</a>|<[^>]*>)|(https?://[^\s<>"]*[\w/])%defined $1 ? $1 : qq{<a href="$2">$2</a>}%eg if $in_text;
+  $in_text=1 if m%<body\b|</pre>%;
 
   s%href="/docs/pod/RDF/Redland/([^"]+)"%href="$pod_rdf_redland_rel$1"%g;
   s%href="/docs/pod/RDF/([^"]+)"%href="$pod_rdf_rel$1"%g;
