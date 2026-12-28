@@ -26,6 +26,252 @@ pre
 <p>Not yet released.
 </p>
 
+<p>Synchronise with <a href="https://librdf.org/">Redland</a> 1.0.18
+(<a href="https://librdf.org/RELEASE.html#rel1_0_18">release notes</a>).
+This release requires Redland 1.0.15 or newer.
+</p>
+
+
+<h3>Changes that can affect existing programs</h3>
+
+<p>All languages:</p>
+<ul>
+<li>Removed the RDQL query language, which Rasqal no longer supports.
+The Perl <code>RDF::Redland::Query</code> class now uses SPARQL when no
+language is given, and the Python <code>RDQLQuery</code> class is gone.</li>
+<li><code>configure</code> stops with an error when a language that was
+asked for cannot be built.  Perl, PHP and Ruby used to be left out.</li>
+</ul>
+
+<p>Perl:</p>
+<ul>
+<li>Strings of bytes that are not valid UTF-8 are used as ISO Latin-1.
+They used to be corrupted.</li>
+<li>The constructors of <code>URINode</code>, <code>LiteralNode</code>,
+<code>XMLLiteralNode</code> and <code>BlankNode</code> return objects of
+their own class and not <code>RDF::Redland::Node</code>, so code that
+compares <code>ref($node)</code> has to change.  <code>isa</code> works as
+before.</li>
+<li><code>RDF::Redland::Node-&gt;new("0")</code> and
+<code>new("")</code> make literals and not blank nodes.</li>
+<li>The <code>blank_identifier</code> method returns undef for nodes that
+are not blank.</li>
+<li>The <code>image</code> and <code>textinput</code> methods of
+<code>RDF::Redland::RSS</code> return a node in scalar context and not a
+count.</li>
+</ul>
+
+<p>PHP:</p>
+<ul>
+<li>PHP 8.0 or newer is required.</li>
+<li>A function that logs an error now throws a
+<code>RedlandException</code>, so a script that does not catch it ends
+there.  Warnings are not thrown.  See the
+<a href="docs/php.html">PHP documentation</a>.</li>
+<li>Giving null where librdf needs a value throws an exception.  It used
+to crash.</li>
+</ul>
+
+<p>Python:</p>
+<ul>
+<li>Python 3.5 or newer is required.</li>
+<li><code>Model.load</code>, <code>Parser.parse_into_model</code> and
+<code>Parser.parse_string_into_model</code> return False on failure.  They
+always returned True.</li>
+<li>An exception raised by a message handler or URI filter is raised by
+the method that caused the call.</li>
+<li>A URI filter rejects a URI by returning any true value, not only an
+integer.</li>
+<li><code>QueryResults.to_string</code> and <code>to_file</code> use the
+format that they are given, and for graph results raise
+<code>RedlandError</code> if it is not known.  They used to ignore it.</li>
+<li><code>Serializer.get_feature</code> returns a <code>Node</code>.</li>
+<li>A <code>Storage</code> stays open until it and all of its Models are
+freed, so a file storage is written then, or when <code>sync()</code> is
+called, and not when the last Model is freed.</li>
+<li><code>len()</code> raises <code>TypeError</code> for a
+<code>QueryResults</code>, and for a <code>Model</code> with a storage
+that cannot be counted.</li>
+</ul>
+
+<p>Ruby:</p>
+<ul>
+<li>Strings are returned with the UTF-8 encoding and not
+ASCII-8BIT.</li>
+<li><code>Query.new</code> raises <code>RedlandError</code> for a query
+language that is not known.</li>
+<li><code>Parser.new</code> uses the context that it is given.  It used to
+ignore it.</li>
+<li>These constants had names that the vocabularies do not define.  Data
+written with the old values is not found with the new ones.
+<code>FOAF::FIRST</code> is now <code>foaf:firstName</code>,
+<code>FOAF::MBOXSHAL1</code> is <code>foaf:mbox_sha1sum</code>,
+<code>FOAF::IMAGE</code> is <code>foaf:img</code> and
+<code>OWL_THING</code> is <code>owl:Thing</code>.</li>
+</ul>
+
+
+<h3>Lua Bindings changes</h3>
+
+<p>Fixed the install directory of the module, which can be set with the
+new <code>configure</code> option <code>--with-lua-install-dir</code>, and
+build for the version of the Lua interpreter.</p>
+
+
+<h3>Perl Bindings changes</h3>
+
+<p>Added <code>make cpan-dist</code> to make a package of the Perl
+interface for CPAN.  It uses the installed Redland library.</p>
+
+<p>Fixed crashes at exit, with two models on one storage, when using a URI
+after its node or parser was freed and when creating a query without a
+query string.  Statements could also be lost at exit.</p>
+
+<p>Fixed memory growing for every object made, and leaks in query results,
+statements, context nodes, copied models and message handlers that
+die.</p>
+
+<p>Fixed copying statements and RSS nodes, creating a model with a hash of
+options, giving numbers where a string is needed, and giving perl URI
+objects.  Methods with URI arguments now accept strings.</p>
+
+<p>A message handler given for one call is removed after it, also when it
+dies, and the previous handler is used again.</p>
+
+<p>Fixed the markup made by the <code>as_xhtml</code> method of
+<code>RDF::Redland::RSS</code>.</p>
+
+
+<h3>PHP Bindings changes</h3>
+
+<p>Fixed building with PHP 8.  Building from the git sources needs SWIG
+4.1.0 or newer.</p>
+
+<p>Added the <code>configure</code> option
+<code>--with-php-install-dir</code> to set where the extension is
+installed.</p>
+
+<p>Fixed reading past the end of strings that are given with a length, a
+crash when a message is logged after its world is freed, and leaks of
+messages.</p>
+
+
+<h3>Python Bindings changes</h3>
+
+<p>Fixed building with Python 3.12 and newer, which have no
+<code>distutils</code> module.</p>
+
+<p>Fixed crashes after copying objects, with two Models on one Storage and
+at exit.  Statements could also be lost when the last Model of a Storage
+was freed.</p>
+
+<p>Fixed a Query that is executed again returning no results,
+<code>list()</code> of a <code>QueryResults</code>, copying a Model, a
+partial Statement always being found in a Model, the missing last
+namespace of <code>Parser.namespaces_seen</code>, and
+<code>RDF.debug(1)</code>.</p>
+
+<p>Text, URIs and content to parse can be given as <code>bytes</code>, and
+Statements can be put in sets and used as dictionary keys.</p>
+
+<p>Messages and URIs from librdf that are not valid UTF-8 no longer raise
+the wrong exception.</p>
+
+<p>Fixed leaks of the values read from query results, of feature values
+and of URI filters.</p>
+
+
+<h3>Ruby Bindings changes</h3>
+
+<p>Fixed finding the headers of Ruby versions before 2.0 and the suffix of
+the Ruby library.  Patches from <a href="https://github.com/rakuco">Raphael
+Kubo da Costa</a> - thanks.</p>
+
+<p>Fixed building for Ruby 2.6 with a C23 compiler.</p>
+
+<p>Fixed crashes, and hangs at exit, from freeing objects while others
+still used them, lost statements with two models on one store, and a crash
+when reading a part that a statement does not have.</p>
+
+<p>Fixed making parsers and serializers by name only, parsing a string
+with a context, <code>ContextParser</code>,
+<code>QueryResults#bindings</code>, <code>Query.new</code> with URIs,
+<code>Uri.new</code> with a <code>URI</code>,
+<code>Model#statements</code> without a block, comparing with nil, and the
+FOAF module.  <code>Model#delete</code> no longer prints what it
+deletes.</p>
+
+<p><code>TripleStore</code> can make any type of storage that librdf
+has.</p>
+
+<p>Fixed leaks of context nodes, results, features and the parts of
+statements.</p>
+
+
+<h3>Build and packaging changes</h3>
+
+<p><code>configure</code> uses the commands given with
+<code>--with-perl</code>, <code>--with-php</code> and
+<code>--with-ruby</code> for all of the settings of the language.</p>
+
+<p>Fixed building outside the source directory, parallel make,
+<code>make uninstall</code>, <code>make dist</code> and <code>make
+distcheck</code>, which tests all the languages that were configured.
+Building a release does not need SWIG.</p>
+
+<p>Fixed linking the Python and Ruby modules on macOS, and installing for
+the Ruby that comes with it.</p>
+
+<p>Making a release uses <code>pandoc</code> for the text files and no
+longer needs <code>lynx</code> or <code>tidy</code>.</p>
+
+<p>Updated the RPM spec.  It builds the packages
+<code>redland-perl</code>, <code>redland-python</code> and
+<code>redland-ruby</code> on Fedora.</p>
+
+<p>Tests that need Berkeley DB are skipped when Redland was built without
+it.</p>
+
+<p>Bugs are now reported at
+<a href="https://github.com/dajobe/redland-bindings/issues">GitHub
+issues</a>.</p>
+
+
+<h3>Issues Fixed</h3>
+<ul>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/15">#15</a>: Lua bindings do not install</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/16">#16</a>: SPARQL queries with filters cause the Python bindings to crash (fixed in Redland 1.0.18)</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/19">#19</a>: Fails to build with PHP 7</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/20">#20</a>: make dist fails with current SWIG and RDoc and ships empty Ruby API pages</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/21">#21</a>: Builds outside the source directory and make distcheck fail</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/22">#22</a>: configure leaves out languages that were asked for, and make uninstall leaves files</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/23">#23</a>: Parallel make fails for Python</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/24">#24</a>: RPM spec fails and is out of date</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/25">#25</a>: Lua built for a different version than the interpreter</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/26">#26</a>: PHP counted strings read past the end of the string</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/27">#27</a>: PHP errors are not thrown as exceptions</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/28">#28</a>: PHP test fails with SWIG pointers that are objects</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/29">#29</a>: Ruby finalizers use freed memory, crash and hang at exit</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/30">#30</a>: Ruby Statement#object crashes on partial statements</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/31">#31</a>: Ruby strings are tagged as ASCII-8BIT instead of UTF-8</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/32">#32</a>: Ruby API bugs and tests that need Berkeley DB</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/33">#33</a>: Perl crashes at exit</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/34">#34</a>: Perl uses freed URIs, crashes on an undefined query and leaks memory</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/35">#35</a>: Perl Latin-1 strings are corrupted</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/36">#36</a>: Perl API and RDF::Redland::RSS bugs</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/37">#37</a>: Python crashes on copying objects, on two Models for one Storage and at exit</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/38">#38</a>: Python exceptions in callbacks cause SystemError</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/39">#39</a>: Python queries return no results when executed again</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/40">#40</a>: Python API bugs</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/42">#42</a>: Python messages that are not valid UTF-8 raise the wrong exception</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/43">#43</a>: make dist fails without PHP or with parallel make</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/45">#45</a>: configure ignores the commands that it is given</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/46">#46</a>: Perl memory grows for every object made</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/47">#47</a>: PHP crashes when given null arguments</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/48">#48</a>: Ruby leaks context nodes and Latin-1 strings</li>
+<li><a href="https://github.com/dajobe/redland-bindings/issues/49">#49</a>: Ruby leaks nodes and Perl message handlers stay in use after an error</li>
+</ul>
+
 
 <h2 id="rel1_0_17_1"><a name="rel1_0_17_1">Redland-bindings 1.0.17.1 changes</a></h2>
 
