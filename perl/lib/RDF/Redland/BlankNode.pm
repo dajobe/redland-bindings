@@ -66,9 +66,8 @@ Create a new blank node with identifier I<IDENTIFIER>.
 sub new ($$) {
   my($proto,$arg)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
 
-  return RDF::Redland::Node->new_from_blank_identifier($arg);
+  return $class->new_from_blank_identifier($arg);
 }
 
 =back

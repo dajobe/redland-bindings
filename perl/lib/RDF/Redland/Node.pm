@@ -263,7 +263,8 @@ sub new_from_blank_identifier ($;$) {
 
 =item clone
 
-Copy a RDF::Redland::Node.
+Copy a RDF::Redland::Node.  The copy has the same class, such as
+RDF::Redland::URINode.
 
 =cut
 
@@ -272,7 +273,7 @@ sub clone ($) {
   my $class = ref($node);
   my $self  = {};
 
-  if(!$class || $class ne 'RDF::Redland::Node') {
+  if(!$class || !UNIVERSAL::isa($node, 'RDF::Redland::Node')) {
     die "RDF::Redland::Node::clone - Cannot copy a node object not of class RDF::Redland::Node\n";
   }
 

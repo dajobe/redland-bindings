@@ -69,9 +69,8 @@ and language (xml:lang attribute) I<XML_LANGUAGE> may also be given.
 sub new ($$;$$) {
   my($proto,$arg,$datatype,$xml_language)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
 
-  return RDF::Redland::Node->new_literal($arg,$datatype,$xml_language);
+  return $class->new_literal($arg,$datatype,$xml_language);
 }
 
 =back

@@ -98,6 +98,24 @@ returns('blank identifier of a URI node', undef,
 returns('blank identifier of a literal node', undef,
         sub { $literal->blank_identifier });
 
+# Each node class makes nodes of that class, and so does copying them
+my $xml=RDF::Redland::XMLLiteralNode->new('<a>b</a>');
+for my $case (['URINode', $uri_node], ['LiteralNode', $literal],
+              ['BlankNode', $blank], ['XMLLiteralNode', $xml],
+              ['Node', RDF::Redland::Node->new('value')]) {
+  my($name,$node)=@$case;
+  my $class="RDF::Redland::$name";
+  returns("class of a $name", $class, sub { ref($node) });
+  returns("class of a cloned $name", $class, sub { ref($node->clone) });
+  returns("class of a copied $name", $class,
+          sub { ref(RDF::Redland::Node->new($node)) });
+  returns("cloned $name", $node->as_string, sub { $node->clone->as_string });
+}
+returns('cloning a string as a node', 'died', sub {
+  eval { RDF::Redland::Node::clone('string') };
+  'died' if $@ =~ /Cannot copy a node/;
+});
+
 print "1..$test\n";
 
 exit 0;

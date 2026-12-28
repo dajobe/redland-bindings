@@ -67,9 +67,8 @@ object, a perl URI class or a literal string.
 sub new ($$) {
   my($proto,$arg)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
 
-  return RDF::Redland::Node->new_from_uri($arg);
+  return $class->new_from_uri($arg);
 }
 
 =back

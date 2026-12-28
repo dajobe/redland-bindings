@@ -66,9 +66,8 @@ Create a new XML datatyped literal node for the XML in I<STRING>.
 sub new ($$) {
   my($proto,$arg)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
 
-  return RDF::Redland::Node->new_xml_literal($arg);
+  return $class->new_xml_literal($arg);
 }
 
 =back
