@@ -705,8 +705,6 @@ class Model(_Wrapper):
 
   """
 
-  _free_model = staticmethod(_Redland.librdf_free_model)
-
   def __init__(self, storage = None, **args):
     """Create an RDF Model (constructor).
 
@@ -723,6 +721,11 @@ Optional parameters:
 Copy an existing model m1, copying the underlying Storage of m1
 
   m2 = RDF.Model(model = m1)
+
+This works only for a type of Storage that librdf can copy, such as
+hashes, and raises RedlandError for others, such as memory.  The copy
+of a persistent Storage has a new name made by librdf from the old one,
+such as "test1" for "test", and must not have any statements already.
 
 Several Models can be created on one Storage.  They share the same
 statements, which are kept for as long as the Storage object or any
@@ -741,12 +744,14 @@ Create a model using an in-memory storage.
     self._model=None
     self._storage=None
 
-    if storage is None:
+    if 'model' in args:
+      # This makes an empty storage like the one of the model.
+      # librdf_new_model_from_model does the same and leaks the storage.
+      storage = Storage(storage=args['model']._storage)
+    elif storage is None:
       storage = MemoryStorage()
 
-    copying = 'model' in args
-
-    if storage._model is not None and not copying:
+    if storage._model is not None:
       # A librdf storage can only be opened by one librdf model at a
       # time, and closing it can lose what it holds, so all the Models
       # of a Storage share one librdf model that the Storage frees.
@@ -757,9 +762,6 @@ Create a model using an in-memory storage.
     elif 'options_hash' in args:
       self._model=Redland.librdf_new_model_with_options( _world._world,
         storage._storage, args['options_hash'].hash)
-    elif copying:
-      self._model=Redland.librdf_new_model_from_model(storage._storage,
-                                                     args['model']._model)
     else:
       self._model=Redland.librdf_new_model(_world._world, storage._storage, "")
 
@@ -769,9 +771,14 @@ Create a model using an in-memory storage.
     else:
       # keep a reference around so storage object is destroyed after this
       self._storage=storage
-      if not copying:
-        storage._model=self._model
+      storage._model=self._model
       self._own(self._model, storage)
+
+    if 'model' in args:
+      if not self.as_stream().end():
+        raise RedlandError("Storage for the copy of the Model is not empty")
+      for (statement, context) in args['model'].as_stream_context():
+        self.add_statement(statement, context)
 
   def __iter__(self):
     return self.as_stream().__iter__()
@@ -786,8 +793,7 @@ Create a model using an in-memory storage.
   def _free(self, model):
     # The librdf model shared by the Models of a Storage is freed by the
     # Storage
-    if model is not self._storage._model:
-      self._free_model(model)
+    pass
 
   def __len__(self):
     s = self.size()

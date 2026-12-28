@@ -574,6 +574,64 @@ assert m.size() == 3
 del m, storage
 """)
 
+    def testModelCopyConstructor(self):
+        for contexts in ("no", "yes"):
+            for first, second in (("m1", "m2"), ("m2", "m1")):
+                self.run_program("""
+contexts = "%s"
+m1 = RDF.Model(RDF.HashStorage("h",
+    options="hash-type='memory',contexts='%%s'" %% contexts))
+context = RDF.Node(uri("c")) if contexts == "yes" else None
+m1.append(RDF.Statement(uri("s"), uri("p"), "o"), context)
+m1.append(RDF.Statement(uri("s"), uri("p"), "no context"))
+def contents(m):
+    return sorted((str(s), str(c)) for s, c in m.as_stream_context())
+before = contents(m1)
+m2 = RDF.Model(model=m1)
+assert len(before) == 2 and contents(m2) == before, contents(m2)
+m1.append(RDF.Statement(uri("s"), uri("p"), "m1"))
+m2.append(RDF.Statement(uri("s"), uri("p"), "m2"))
+m2.append(RDF.Statement(uri("s"), uri("p"), "m2 again"))
+assert (m1.size(), m2.size()) == (3, 4)
+m3 = RDF.Model(model=m2)
+size = %s.size()
+stream = %s.as_stream()
+del %s
+gc.collect()
+assert %s.size() == len(list(stream)) == size
+assert m3.size() == 4
+""" % (contexts, second, second, first, second))
+
+    def testModelCopyRefused(self):
+        # Only some librdf storages can be copied
+        self.run_program("""
+m = model()
+try:
+    RDF.Model(model=m)
+except RDF.RedlandError:
+    pass
+else:
+    raise AssertionError("copied")
+assert m.size() == 3
+""")
+
+    def testModelCopyNotEmpty(self):
+        # The storage of the copy may be an existing persistent one
+        self.run_program("""
+import Redland
+old = model(RDF.HashStorage("h", options="hash-type='memory'"))
+def existing(storage):
+    return Redland.librdf_new_storage(RDF._world._world, "uri",
+                                      "file:../data/dc.rdf", "")
+Redland.librdf_new_storage_from_storage = existing
+try:
+    RDF.Model(model=old)
+except RDF.RedlandError:
+    pass
+else:
+    raise AssertionError("copied")
+""")
+
     def testStorageKeptWithoutModel(self):
         # A storage is closed when its librdf model is freed, which empties
         # a memory storage and leaves others unusable or without their data
