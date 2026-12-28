@@ -1164,6 +1164,38 @@ gc.collect()
 assert sorted(freed) == sorted(made)
 """)
 
+    def testFeatureValuesFreed(self):
+        self.run_program("""
+import Redland
+made, freed = [], []
+def record(name):
+    function = getattr(Redland, name)
+    def method(*args):
+        node = function(*args)
+        made.append(int(node))
+        return node
+    setattr(Redland, name, method)
+m = model()
+# All give a reference to a node that has to be freed
+for name in ("model_get_feature", "parser_get_feature",
+             "serializer_get_feature", "new_node_from_node"):
+    record("librdf_" + name)
+free = RDF.Node._free
+def free_node(self, node):
+    freed.append(int(node))
+    free(node)
+RDF.Node._free = free_node
+prefix = "http://feature.librdf.org/"
+values = [m.get_feature(prefix + "model-contexts"),
+          RDF.Parser().get_feature(prefix + "raptor-scanForRDF"),
+          RDF.Serializer().get_feature(prefix + "raptor-xmlDeclaration")]
+assert [str(value) for value in values] == ["0", "0", "1"]
+assert len(made) >= 3 and not freed
+del values
+gc.collect()
+assert sorted(freed) == sorted(made), (made, freed)
+""")
+
     def testCollectCycle(self):
         for other in self.others:
             self.run_program("""

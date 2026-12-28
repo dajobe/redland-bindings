@@ -1171,7 +1171,7 @@ Create a model using an in-memory storage.
     value=Redland.librdf_model_get_feature(self._model,uri._reduri)
     if value == "NULL" or value == None:
       return None
-    return Node(from_object=value)
+    return Node(from_object=value, do_not_copy=1)
 
   def set_feature(self, uri, value):
     """Set the Node value of Model feature URI uri."""
@@ -1943,7 +1943,7 @@ standard configuration of Raptor.
     value=Redland.librdf_parser_get_feature(self._parser,uri._reduri)
     if value == "NULL" or value == None:
       return None
-    return Node(from_object=value)
+    return Node(from_object=value, do_not_copy=1)
 
   def set_feature(self, uri, value):
     """Set the Node value of Parser feature URI uri."""
