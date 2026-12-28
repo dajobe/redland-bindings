@@ -25,10 +25,11 @@ RUBY_TEST_FILES=\
 test_model.rb test_node.rb test_parser.rb test_rdf.rb \
 test_rdfs_resource.rb test_resource.rb test_serializer.rb \
 test_statement.rb test_store.rb test_uri.rb test_query.rb \
-test_finalizers.rb test_encoding.rb
+test_finalizers.rb test_encoding.rb test_check_rule.rb
 
 EXTRA_DIST=\
-$(RUBY_TEST_FILES) test_helper.rb README ical.rdf triples.rdf one.nt
+$(RUBY_TEST_FILES) test_helper.rb exit_status.rb \
+README ical.rdf triples.rdf one.nt
 
 
 CLEANFILES=\
@@ -44,7 +45,7 @@ check-ruby: ../$(RUBY_PACKAGE)-stamp $(RUBY_TEST_FILES)
 	  arg="-I.. -I$(srcdir)/../lib"; \
 	  $(RUBY) $$arg $(srcdir)/$$test; \
 	  status=$$?; \
-	  if test $$status != 0 -a $$status != 2 ; then \
+	  if test $$status != 0 ; then \
 	    echo FAILED returned status $$status; result=1; \
 	    echo $(RUBY) $$arg $(srcdir)/$$test; \
 	    fails="$$fails $$test"; \
