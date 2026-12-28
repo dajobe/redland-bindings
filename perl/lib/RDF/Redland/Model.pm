@@ -630,6 +630,10 @@ sub query_execute ($$) {
 
 Load content from I<URI> into the model, guessing the parser.
 
+If the optional I<HANDLER> is given, it is a reference to a sub that
+receives errors in parsing.  See the parse_into_model method of
+L<RDF::Redland::Parser> for its arguments.
+
 =cut
 
 sub load ($$;$$$$) {
@@ -637,13 +641,9 @@ sub load ($$;$$$$) {
   my $ruri=$uri ? $uri->{URI} : undef;
   my $rsyntax_uri=$syntax_uri ? $syntax_uri->{URI} : undef;
 
-  if($handler) {
-    &RDF::Redland::set_log_handler($handler);
-  }
+  # The previous handler is restored on return, including when this dies
+  local $RDF::Redland::Log_Sub=$handler if $handler;
   my $rc=&RDF::Redland::CORE::librdf_model_load($self->{MODEL},$ruri, $name, $type, $rsyntax_uri);
-  if($handler) {
-    &RDF::Redland::reset_log_handler();
-  }
   return $rc;
 }
 

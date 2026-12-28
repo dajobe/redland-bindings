@@ -138,20 +138,17 @@ If the optional I<HANDLER> is given, it is a reference to a sub with the signatu
     my($code, $level, $facility, $message, $line, $column, $byte, $file, $uri)=@_;
     ...
   }
-that receives errors in parsing.
+that receives errors in parsing.  It replaces the handler set by
+RDF::Redland::set_log_handler only until this method returns or dies.
 
 =cut
 
 sub parse_into_model ($$$$;$) {
   my($self,$uri,$base_uri,$model,$handler)=@_;
-  if($handler) {
-    &RDF::Redland::set_log_handler($handler);
-  }
+  # The previous handler is restored on return, including when this dies
+  local $RDF::Redland::Log_Sub=$handler if $handler;
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
   my $rc=&RDF::Redland::CORE::librdf_parser_parse_into_model($self->{PARSER},$uri->{URI},$rbase_uri,$model->{MODEL});
-  if($handler) {
-    &RDF::Redland::reset_log_handler();
-  }
   return $rc;
 }
 
@@ -183,20 +180,17 @@ If the optional I<HANDLER> is given, it is a reference to a sub with the signatu
     my($code, $level, $facility, $message, $line, $column, $byte, $file, $uri)=@_;
     ...
   }
-that receives errors in parsing.
+that receives errors in parsing.  It replaces the handler set by
+RDF::Redland::set_log_handler only until this method returns or dies.
 
 =cut
 
 sub parse_string_into_model ($$$$;$) {
   my($self,$string,$base_uri,$model,$handler)=@_;
-  if($handler) {
-    &RDF::Redland::set_log_handler($handler);
-  }
+  # The previous handler is restored on return, including when this dies
+  local $RDF::Redland::Log_Sub=$handler if $handler;
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
   my $rc=&RDF::Redland::CORE::librdf_parser_parse_string_into_model($self->{PARSER},$string,$rbase_uri,$model->{MODEL});
-  if($handler) {
-    &RDF::Redland::reset_log_handler();
-  }
   return $rc;
 }
 
