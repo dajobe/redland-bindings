@@ -159,6 +159,8 @@ module Redland
 
     # Ensures that the argument is a node by constructing one or returning nil
     # (?? confirm)
+    #
+    # This returns a new librdf node that the caller must free.
     def Node.ensure(node)
       case node
       when Node
@@ -173,6 +175,22 @@ module Redland
         my_node = nil
       end
       return my_node
+    end
+
+    # You shouldn't use this. Used internally to pass a context to librdf.
+    #
+    # Yields a new librdf node made from context, frees the node afterwards
+    # and returns the value of the block.  librdf makes a copy of a context
+    # that it keeps.  Raises a RedlandError if context cannot be made into a
+    # node.
+    def Node.with_context(context)
+      node = Node.ensure(context)
+      raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not node
+      begin
+        yield node
+      ensure
+        Redland.librdf_free_node(node)
+      end
     end
 
   end

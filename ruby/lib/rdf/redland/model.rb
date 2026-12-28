@@ -71,9 +71,9 @@ module Redland
     # Add the Statement to the Model with optional context Node
     def add_statement(statement,context=nil)
       if context
-        context = Node.ensure(context)
-        raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-        return Redland.librdf_model_context_add_statement(self.model,context,statement.statement)
+        return Node.with_context(context) { |node|
+          Redland.librdf_model_context_add_statement(self.model,node,statement.statement)
+        }
       else
         return Redland.librdf_model_add_statement(self.model,statement.statement)
       end
@@ -89,9 +89,9 @@ module Redland
     # context Node
     def add_statements(statement_stream,context=nil)
       if context
-        context = Node.ensure(context)
-        raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-        Redland.librdf_model_context_add_statements(self.model,context,statement_stream.stream)
+        return Node.with_context(context) { |node|
+          Redland.librdf_model_context_add_statements(self.model,node,statement_stream.stream)
+        }
       else
         return Redland.librdf_model_add_statements(self.model,statement_stream.stream)
       end
@@ -156,9 +156,9 @@ module Redland
     # Remove the Statement from the Model with the optional context Node
     def delete_statement(statement,context=nil)
       if context
-        context = Node.ensure(context)
-        RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-        return Redland.librdf_model_context_remove_statement(self.model,context,statement.statement)
+        return Node.with_context(context) { |node|
+          Redland.librdf_model_context_remove_statement(self.model,node,statement.statement)
+        }
       else
         return Redland.librdf_model_remove_statement(self.model,statement.statement)
       end
@@ -180,9 +180,9 @@ module Redland
 
     # Remove the Statements from the Model with the given context Node
     def delete_context(context)
-      context = Node.ensure(context)
-      raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-      return Redland.librdf_model_context_remove_statements(self.model,context)
+      return Node.with_context(context) { |node|
+        Redland.librdf_model_context_remove_statements(self.model,node)
+      }
     end
 
     # Returns true if the Statement is in the Model
@@ -199,9 +199,9 @@ module Redland
     # list the model contents as a stream of statements
     def as_stream(context=nil)
       if context
-        context = Node.ensure(context)
-        raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-        my_stream = Redland.librdf_model_context_as_stream(self.model,context)
+        my_stream = Node.with_context(context) { |node|
+          Redland.librdf_model_context_as_stream(self.model,node)
+        }
       else
         my_stream = Redland.librdf_model_as_stream(self.model)
       end
@@ -250,9 +250,9 @@ module Redland
     def find(s=nil,p=nil,o=nil,context=nil)
       statement = Statement.new(s,p,o,self)
       if context
-        context = Node.ensure(context)
-        raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-        my_stream = Redland.librdf_model_find_statements_in_context(self.model,statement.statement,context)
+        my_stream = Node.with_context(context) { |node|
+          Redland.librdf_model_find_statements_in_context(self.model,statement.statement,node)
+        }
       else
         my_stream = Redland.librdf_model_find_statements(self.model,statement.statement)
       end
