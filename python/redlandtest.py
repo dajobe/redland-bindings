@@ -781,6 +781,33 @@ for order in itertools.permutations(range(6)):
         assert freed.index(before) < freed.index(after), (order, freed)
 """)
 
+    def testResultValuesFreed(self):
+        self.run_program("""
+import Redland
+made, freed = [], []
+def record(name):
+    function = getattr(Redland, name)
+    def method(*args):
+        node = function(*args)
+        made.append(int(node))
+        return node
+    setattr(Redland, name, method)
+m = model()
+# Both give a reference to a node that has to be freed
+record("librdf_query_results_get_binding_value")
+record("librdf_new_node_from_node")
+free = RDF.Node._free
+def free_node(self, node):
+    freed.append(int(node))
+    free(node)
+RDF.Node._free = free_node
+all = list(rows(m))
+assert len(all) == 3 and len(made) >= 9 and not freed
+del all
+gc.collect()
+assert sorted(freed) == sorted(made)
+""")
+
     def testCollectCycle(self):
         for other in self.others:
             self.run_program("""

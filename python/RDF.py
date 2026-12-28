@@ -2217,7 +2217,7 @@ class QueryResults(_Wrapper):
       if v is None:
         results[n] = None
       else:
-        results[n] = Node(from_object=v)
+        results[n] = Node(from_object=v, do_not_copy=1)
 
     return results
 
