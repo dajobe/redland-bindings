@@ -683,6 +683,29 @@ SD="$languages"
 
 AC_SUBST(SD)
 
+dnl Without SWIG the languages need the generated files of a release
+if test "X$SWIG" = X; then
+  for language in $languages; do
+    case $language in
+      perl)
+        swig_output=perl/CORE_wrap.c
+        ;;
+      python)
+        swig_output=python/Redland_wrap.c
+        ;;
+      *)
+        swig_output=$language/redland_wrap.c
+        ;;
+    esac
+    if test ! -r $srcdir/$swig_output && test ! -r $swig_output; then
+      AC_MSG_ERROR(SWIG was not found and there is no generated $swig_output - install SWIG $SWIG_MIN_VERSION or newer or build from a release)
+    fi
+  done
+
+  # The rules that run SWIG then fail with the name of the missing command
+  SWIG=swig
+fi
+
 
 # Make final changes to cflags
 MEM=

@@ -65,7 +65,7 @@ RUN=@REDLAND_RUN@
 SWIG_OPTS=-I$(srcdir) -I$(srcdir)/.. -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I -DREDLAND_TYPEMAP_I
 
 $(PYTHON_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@ redland-post.i redland-decl.i redland-typemap.i
-	swig -v -python $(SWIG_OPTS) $(SWIG_PYTHON_ARGS) -module $(PYTHON_PACKAGE) -o $@ @REDLAND_SWIG@
+	$(SWIG) -v -python $(SWIG_OPTS) $(SWIG_PYTHON_ARGS) -module $(PYTHON_PACKAGE) -o $@ @REDLAND_SWIG@
 
 # swig writes both files, so run it again if only Redland.py is missing
 Redland.py: $(PYTHON_PACKAGE)_wrap.c

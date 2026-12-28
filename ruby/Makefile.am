@@ -61,7 +61,7 @@ RUN=@REDLAND_RUN@
 SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_TYPES_I
 
 $(RUBY_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@ redland-pre.i redland-types.i
-	swig -v -ruby $(SWIG_OPTS) -module $(RUBY_PACKAGE) -o $@ @REDLAND_SWIG@
+	$(SWIG) -v -ruby $(SWIG_OPTS) -module $(RUBY_PACKAGE) -o $@ @REDLAND_SWIG@
 
 # -UHAVE_CONFIG_H to stop ruby trying to include config.h which won't exist
 $(RUBY_PACKAGE)_wrap.o: $(RUBY_PACKAGE)_wrap.c

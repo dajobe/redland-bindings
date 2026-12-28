@@ -50,7 +50,7 @@ RUN=@REDLAND_RUN@
 SWIG_OPTS=-I$(srcdir)
 
 $(LUA_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@
-	swig -lua -v $(SWIG_OPTS) -module $(LUA_PACKAGE) -o $@ @REDLAND_SWIG@
+	$(SWIG) -lua -v $(SWIG_OPTS) -module $(LUA_PACKAGE) -o $@ @REDLAND_SWIG@
 
 # Makefile has the flags for the Lua version that configure was run with
 $(LUA_PACKAGE)_wrap.o: $(LUA_PACKAGE)_wrap.c Makefile
