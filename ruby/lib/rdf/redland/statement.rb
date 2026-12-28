@@ -78,21 +78,27 @@ module Redland
     private :wrap_node
 
     # return the subject of the statement triple. The subject is of class
-    # Resource
+    # Resource, or nil if the statement has no subject
     def subject()
-      return Resource.new(Redland.librdf_statement_get_subject(self.statement),@model)
+      subject_node = Redland.librdf_statement_get_subject(self.statement)
+      return nil if not subject_node
+      return Resource.new(subject_node,@model)
     end
 
-    # return the predicate of the statement triple.
+    # return the predicate of the statement triple, or nil if the statement
+    # has no predicate
     def predicate()
-      return wrap_node(Redland.librdf_statement_get_predicate(self.statement))
+      predicate_node = Redland.librdf_statement_get_predicate(self.statement)
+      return nil if not predicate_node
+      return wrap_node(predicate_node)
     end
 
     # return the object of the statement triple. The return value is either
     # a Literal or Resource depending if object returned from the store
-    # is literal or not
+    # is literal or not, or nil if the statement has no object
     def object()
       object_node = Redland.librdf_statement_get_object(self.statement)
+      return nil if not object_node
       return Literal.from_node(object_node) if is_literal?(object_node)
       return Resource.new(object_node,@model)
     end
