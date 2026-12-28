@@ -111,6 +111,90 @@ class TestLeaks < Test::Unit::TestCase
     end
   end
 
+  # Run the block and check that each librdf node that the librdf function
+  # called name returned in it was freed once, or belongs to one of the objects
+  # that the block returned, whose finalizer frees it.
+  def assert_owned(name)
+    made = []
+    freed = []
+    originals = [name,:librdf_free_node].map{|n| [n,Redland.method(n)]}
+    new_node,free_node = originals.map{|n,method| method}
+    Redland.define_singleton_method(name) do |*args|
+      node = new_node.call(*args)
+      made << node if node
+      node
+    end
+    Redland.define_singleton_method(:librdf_free_node) do |node|
+      freed << node
+      free_node.call(node)
+    end
+    begin
+      objects = yield
+    ensure
+      originals.each{|n,method| Redland.define_singleton_method(n,method)}
+    end
+    assert_equal(objects.size,made.size)
+    made.each do |node|
+      owners = objects.count{|object| object.node.equal?(node)}
+      owners += freed.count{|other| other.equal?(node)}
+      assert_equal(1,owners,"owners of the node from #{name}")
+    end
+    return objects
+  end
+
+  def test_object()
+    objects = assert_owned(:librdf_model_get_target){ [@model.object(S,P)] }
+    assert_instance_of(Literal,objects[0])
+    assert_equal('value',objects[0].value)
+    @model.add(P,P,S)
+    objects = assert_owned(:librdf_model_get_target){ [@model.object(P,P)] }
+    assert_instance_of(Resource,objects[0])
+    assert_equal(Node.new(S),objects[0])
+    assert_nil(@model.object(P,S))
+  end
+
+  def test_subject()
+    objects = assert_owned(:librdf_model_get_source){ [@model.subject(P,'value')] }
+    assert_instance_of(Resource,objects[0])
+    assert_equal(Node.new(S),objects[0])
+    assert_nil(@model.subject(P,'other'))
+  end
+
+  # No librdf store returns a subject that is a literal, so pretend
+  def test_literal_subject()
+    original = Redland.method(:librdf_model_get_source)
+    Redland.define_singleton_method(:librdf_model_get_source) do |*args|
+      Redland.librdf_new_node_from_literal($world.world,'literal','',0)
+    end
+    objects = assert_owned(:librdf_model_get_source){ [@model.subject(P,'value')] }
+    assert_equal('literal',objects[0].value)
+  ensure
+    Redland.define_singleton_method(:librdf_model_get_source,original)
+  end
+
+  def test_binding_values()
+    results = Query.new('SELECT ?s ?p ?o WHERE { ?s ?p ?o }').execute(@model)
+    expected = [Node.new(S),Node.new(P),Node.new('value')]
+    values = assert_owned(:librdf_query_results_get_binding_value){ results.binding_values }
+    assert_equal(expected,values)
+    values = assert_owned(:librdf_query_results_get_binding_value_by_name) do
+      ['s','p','o'].map{|name| results.binding_value_by_name(name)}
+    end
+    assert_equal(expected,values)
+    assert_nil(results.binding_value(3))
+    assert_nil(results.binding_value_by_name('other'))
+  end
+
+  def test_features()
+    feature = 'http://feature.librdf.org/raptor-'
+    [[:librdf_parser_get_feature,Parser.new,'scanForRDF'],
+     [:librdf_serializer_get_feature,Serializer.new,'relativeURIs']].each do |name,object,option|
+      values = assert_owned(name){ [object.feature(feature+option)] }
+      assert(values[0].literal?)
+      assert_nil(object.feature(feature+'bogus'))
+    end
+  end
+
   # Return the resident memory of this process in kilobytes, or nil
   def memory()
     if File.readable?('/proc/self/status')

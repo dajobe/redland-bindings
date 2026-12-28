@@ -45,12 +45,7 @@ module Redland
     #I<URI>
     def feature(uri)
       uri = Uri.new(uri) unless uri.class == Uri
-      value = Redland::librdf_serializer_get_feature(@serializer,uri.uri)
-      if value == "NULL" or value==nil
-        return nil
-      else
-        return Node.new(:from_object=>value)
-      end
+      return Node.own(Redland::librdf_serializer_get_feature(@serializer,uri.uri))
     end
 
     #Set a serializer feature.  The feature is named via RDF::Redland::URI

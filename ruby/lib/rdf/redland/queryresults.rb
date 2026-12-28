@@ -64,7 +64,7 @@ module Redland
     # Get one binding value for the current result
     def binding_value(index)
       node = Redland.librdf_query_results_get_binding_value(@results,index)
-      return node.nil? ? nil : Node.new(node)
+      return Node.own(node)
     end
 
     # Get an array of all the values of all of the variable bindings in the current query result.
@@ -80,7 +80,7 @@ module Redland
     # Get the value of the variable binding name in the current query result.
     def binding_value_by_name(name)
       node=Redland.librdf_query_results_get_binding_value_by_name(@results,name)
-      return node.nil? ? nil : Node.new(node)
+      return Node.own(node)
     end
 
     # Get an array of binding values

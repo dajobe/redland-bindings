@@ -154,12 +154,7 @@ module Redland
     #Get a parser feature.  The feature is a Uri
     def feature(uri)
       if uri.class == String then uri = Uri.new(uri) end
-      value = Redland::librdf_parser_get_feature(@parser,uri.uri)
-      if value == "NULL" or value == nil
-        return nil
-      else
-        return Node.new(:from_object=>value)
-      end
+      return Node.own(Redland::librdf_parser_get_feature(@parser,uri.uri))
     end
 
     # Set a parser feature.  The feature is named Uri

@@ -177,6 +177,14 @@ module Redland
       return my_node
     end
 
+    # You shouldn't use this. Used internally for new nodes made by librdf.
+    #
+    # Returns a Node that owns the given librdf node, or nil if there is none.
+    # Node.new makes a copy, so the caller would still have to free the node.
+    def Node.own(node)
+      return node.nil? ? nil : Node.new(:from_object=>node,:do_not_copy=>true)
+    end
+
     # You shouldn't use this. Used internally to pass a context to librdf.
     #
     # Yields a new librdf node made from context, frees the node afterwards

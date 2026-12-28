@@ -279,9 +279,7 @@ module Redland
       if source.class == Uri then source = Node.new(source) end
       if predicate.class == Uri then predicate = Node.new(predicate) end
       my_node = Redland.librdf_model_get_target(self.model,source.node,predicate.node)
-      return nil if not my_node
-      return Literal.from_node(my_node) if is_literal?(my_node)
-      return Resource.new(my_node,self,false)
+      return own_node(my_node)
     end
     
     # Return an array of Subject Nodes in the Model matching (?,predicate,target)
@@ -318,10 +316,22 @@ module Redland
         target = Node.new(target)
       end
       my_node = Redland.librdf_model_get_source(self.model,predicate.node,target.node)
-      return nil if !my_node
-      return Literal.from_node(my_node) if is_literal?(my_node)
-      return Resource.new(my_node,self,false)
+      return own_node(my_node)
     end
+
+    # Return a Literal or a Resource for a new librdf node, which this frees
+    # or the Resource owns, or nil if there is no node
+    def own_node(my_node)
+      return nil if not my_node
+      return Resource.new(my_node,self,false) if not is_literal?(my_node)
+      begin
+        return Literal.from_node(my_node)
+      ensure
+        Redland.librdf_free_node(my_node)
+      end
+    end
+
+    private :own_node
     
     # Return an array of Predicate Nodes in the Model matching (subject,?,target)
     # The subject and target can be a Node or Uri
