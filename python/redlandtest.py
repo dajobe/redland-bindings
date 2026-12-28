@@ -830,6 +830,57 @@ class RedlandFeaturesCase(unittest.TestCase):
                           self.prefix + "xmlDeclaration", object())
 
 
+class RedlandHashCase(unittest.TestCase):
+    s = Uri("http://example.org/s")
+    p = Uri("http://example.org/p")
+
+    def testEqualStatements(self):
+        for make in (lambda: Statement(self.s, self.p, "o"),
+                     lambda: Statement(self.s, self.p, self.s),
+                     lambda: Statement(Node(blank="b"), self.p, "o"),
+                     lambda: Statement(self.s, self.p,
+                                       Node(literal="1", datatype=self.p)),
+                     lambda: Statement(self.s, self.p, "caf\u00e9")):
+            one, two = make(), make()
+            self.assertTrue(one is not two and one == two)
+            self.assertEqual(hash(one), hash(two))
+            self.assertEqual(hash(one), hash(copy.copy(one)))
+            self.assertEqual({one: 1}[two], 1)
+            self.assertEqual(len(set((one, two))), 1)
+
+        # Some versions of Raptor ignore the case of a language when they
+        # compare nodes, so the hash must not use it
+        one, two = [Statement(self.s, self.p, Node(literal="o", language=l))
+                    for l in ("en", "EN")]
+        self.assertEqual(hash(one), hash(two))
+
+    def testDifferentStatements(self):
+        statements = [Statement(self.s, self.p, "o"),
+                      Statement(self.p, self.s, "o"),
+                      Statement(self.s, self.p, "other"),
+                      Statement(self.s, self.p,
+                                Node(literal="o", language="en")),
+                      Statement(self.s, self.p,
+                                Node(literal="o", datatype=self.p))]
+        self.assertEqual(len(set(statements)), len(statements))
+        self.assertTrue(len(set(map(hash, statements))) > 1)
+
+    def testIncompleteStatement(self):
+        for nodes in ((None, None, None), (self.s, None, None),
+                      (None, self.p, "o")):
+            statement = Statement(*nodes)
+            self.assertEqual(hash(statement), hash(Statement(*nodes)))
+            self.assertTrue(statement in set((statement,)))
+
+    def testModelStatements(self):
+        model = Model()
+        for name in ("a", "b", "c"):
+            model.append(Statement(self.s, self.p, name))
+        self.assertEqual(set(model), set(model.as_stream()))
+        self.assertEqual(len(set(model)), 3)
+        self.assertTrue(Statement(self.s, self.p, "a") in set(model))
+
+
 class RedlandBytesCase(unittest.TestCase):
     """Text and URIs given as bytes rather than str"""
     base = "http://example.org/"

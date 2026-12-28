@@ -545,6 +545,10 @@ class Statement(_Wrapper):
       print("statement2 subject is URI", statement2.subject.uri)
 
     statement2.object = RDF.Node("hello, world")
+
+  Statements can be put in a set or used as the keys of a dictionary.  The
+  hash of a Statement comes from its nodes, so do not set any of them while
+  it is in one or it will not be found there.
   """
 
   _free = staticmethod(_Redland.librdf_free_statement)
@@ -685,6 +689,10 @@ class Statement(_Wrapper):
   def __ne__(self,other):
     """Inequality of an RDF Statement compared to another RDF Statement."""
     return not self == other
+
+  def __hash__(self):
+    """Hash of the nodes, which is the same for Statements that are equal."""
+    return hash((self.subject, self.predicate, self.object))
 
   def __copy__(self):
     return self._copy_with(Statement.__init__, None, statement=self)
