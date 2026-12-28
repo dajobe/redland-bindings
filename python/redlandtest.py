@@ -391,12 +391,43 @@ class RedlandStreamsCase(unittest.TestCase):
 @needs_bdb
 class RedlandModelGeneral (unittest.TestCase):
     def setUp (self):
-        self.storage = HashStorage("test", options="hash-type='bdb'")
-        self.model = Model(self.storage)
+        self.directory = tempfile.mkdtemp()
+
+    def tearDown (self):
+        shutil.rmtree(self.directory)
+
+    def open(self, name="test"):
+        return Model(HashStorage(name, options="hash-type='bdb',dir='%s'" %
+                                 self.directory))
 
     def testSync(self):
-        self.model.sync()
-        
+        self.open().sync()
+
+    def testCopy(self):
+        def contents(model):
+            return sorted(str(statement) for statement in model)
+        s, p = Uri("http://s/"), Uri("http://p/")
+        model = self.open()
+        for name in ("a", "b"):
+            model.append(Statement(s, p, name))
+        expect = contents(model)
+        self.assertEqual(len(expect), 2)
+
+        new = Model(model=model)
+        self.assertEqual(contents(new), expect)
+        new.append(Statement(s, p, "c"))
+        self.assertEqual(contents(model), expect)
+        self.assertEqual(len(contents(new)), 3)
+
+        # The copy is stored with a name made by librdf
+        del model, new
+        self.assertEqual(contents(self.open()), expect)
+        self.assertEqual(len(contents(self.open("test1"))), 3)
+
+        # and is not changed by making another
+        self.assertRaises(RedlandError, Model, model=self.open())
+        self.assertEqual(len(contents(self.open("test1"))), 3)
+
 class RasqalQueryTestCase (unittest.TestCase):
     def setUp(self):
         self.model = Model()
