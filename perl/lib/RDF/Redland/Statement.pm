@@ -187,6 +187,8 @@ sub subject ($;$) {
     unless $subject;
 
   my $s=&RDF::Redland::CORE::librdf_new_node_from_node($subject->{NODE});
+  # setting does not free the old node
+  &RDF::Redland::CORE::librdf_free_node(&RDF::Redland::CORE::librdf_statement_get_subject($self->{STATEMENT}));
   return &RDF::Redland::CORE::librdf_statement_set_subject($self->{STATEMENT},$s);
 }
 
@@ -205,6 +207,7 @@ sub predicate ($;$) {
     unless $predicate;
 
   my $p=&RDF::Redland::CORE::librdf_new_node_from_node($predicate->{NODE});
+  &RDF::Redland::CORE::librdf_free_node(&RDF::Redland::CORE::librdf_statement_get_predicate($self->{STATEMENT}));
   return &RDF::Redland::CORE::librdf_statement_set_predicate($self->{STATEMENT},$p);
 }
 
@@ -223,6 +226,7 @@ sub object ($;$) {
     unless $object;
 
   my $o=&RDF::Redland::CORE::librdf_new_node_from_node($object->{NODE});
+  &RDF::Redland::CORE::librdf_free_node(&RDF::Redland::CORE::librdf_statement_get_object($self->{STATEMENT}));
   return &RDF::Redland::CORE::librdf_statement_set_object($self->{STATEMENT},$o);
 }
 
