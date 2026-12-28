@@ -157,7 +157,7 @@ Get the value of the variable binding I<INDEX> in the current query result.
 sub binding_value ($$) {
   my($self,$index)=@_;
   my $node=&RDF::Redland::CORE::librdf_query_results_get_binding_value($self->{QUERYRESULTS},$index);
-  RDF::Redland::Node->_new_from_object($node);
+  RDF::Redland::Node->_new_from_object($node,1);
 }
 
 
@@ -187,7 +187,7 @@ Get the value of the variable binding I<NAME> in the current query result.
 sub binding_value_by_name ($$) {
   my($self,$name)=@_;
   my $node=&RDF::Redland::CORE::librdf_query_results_get_binding_value_by_name($self->{QUERYRESULTS},$name);
-  RDF::Redland::Node->_new_from_object($node);
+  RDF::Redland::Node->_new_from_object($node,1);
 }
 
 
