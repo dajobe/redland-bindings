@@ -49,7 +49,7 @@ fake_DATA=build-perl-stamp
 EXTRA_DIST= \
 MANIFEST MANIFEST.SKIP Makefile.PL example.pl \
 rss-dump.pl \
-redland-pre.i redland-post.i redland-decl.i $(SWIG_OUTPUTS)
+redland-pre.i redland-post.i redland-decl.i redland-types.i $(SWIG_OUTPUTS)
 
 SUBDIRS=lib t
 
@@ -63,9 +63,9 @@ $(perlshareRDFdir)/Redland.pm: build-perl
 
 RUN=@REDLAND_RUN@
 
-SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I
+SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I -DREDLAND_TYPES_I
 
-$(PERL_CORE_PACKAGE)_wrap.c lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm : @REDLAND_SWIG_DEPS@ redland-pre.i redland-post.i redland-decl.i
+$(PERL_CORE_PACKAGE)_wrap.c lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm : @REDLAND_SWIG_DEPS@ redland-pre.i redland-post.i redland-decl.i redland-types.i
 	swig -v -perl5 $(SWIG_OPTS) -module $(PERL_FULL_CORE_PACKAGE) -o $(PERL_CORE_PACKAGE)_wrap.c $(REDLAND_SWIG) && mv $(PERL_CORE_PACKAGE).pm lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 
 # MakeMaker needs the sources in the current directory so when building
