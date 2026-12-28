@@ -52,3 +52,11 @@
   if(Z_TYPE(args[$argnum-1]) == IS_STRING && $2 > Z_STRLEN(args[$argnum-1]))
     SWIG_PHP_Error(E_ERROR, "Length in $symname is larger than the string");
 %}
+
+/* Most librdf functions crash or fail when given a NULL world but these
+ * two allow it */
+%typemap(check) librdf_world* %{
+  if(!$1 && strcmp("$symname", "librdf_free_world") &&
+     strcmp("$symname", "librdf_parser_guess_name2"))
+    SWIG_PHP_Error(E_ERROR, "NULL librdf_world in argument $argnum of $symname");
+%}

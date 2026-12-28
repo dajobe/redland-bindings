@@ -103,6 +103,26 @@ check($caught, 'argument of the wrong type is rejected');
 librdf_free_node($node);
 
 
+/* A null librdf_world* is rejected except where librdf allows it */
+foreach (array(array('librdf_new_uri', 'http://example.org/'),
+               array('librdf_new_node'),
+               array('librdf_new_storage', 'memory', 'test', ''),
+               array('librdf_parser_check_name', 'rdfxml')) as $args) {
+  $function=array_shift($args);
+  $message='';
+  try {
+    $function(null, ...$args);
+  } catch (Throwable $e) {
+    $message=$e->getMessage();
+  }
+  check(strpos($message, 'NULL librdf_world') !== false,
+        "$function: null world is rejected");
+}
+check(librdf_free_world(null) === null, 'free of a null world does nothing');
+check(librdf_parser_guess_name2(null,'text/turtle',null,null) === null,
+      'guess parser name with a null world is null');
+
+
 /* A length may be shorter than its string but not longer */
 function check_length_rejected($what, $function, ...$args) {
   $message='';
