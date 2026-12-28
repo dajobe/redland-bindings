@@ -86,10 +86,7 @@ rdoc-stamp: $(srcdir)/../ruby/rdoc-stamp $(srcdir)/fix-rdoc-xhtml
 	rm -f rdoc/created.rid
 	@for file in `find rdoc -name '*.html' -print`; do \
 	  echo "Formatting $$file"; \
-	  tidy --new-blocklevel-tags nav,section,footer -asxml -wrap 1000 $(srcdir)/../ruby/$$file 2>/dev/null | $(PERL) $(srcdir)/fix-rdoc-xhtml $$file; \
-	  if test ! -s $$file; then \
-	    echo "tidy failed to format $$file" 1>&2; exit 1; \
-	  fi; \
+	  $(PERL) $(srcdir)/fix-rdoc-xhtml $$file < $(srcdir)/../ruby/$$file || exit 1; \
 	done
 	touch $@
 
