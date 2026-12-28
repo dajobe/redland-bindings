@@ -10,23 +10,17 @@ module Redland
     attr_reader :handle
 
     # Creates a store with the given type, name, and options
+    #
+    # librdf has the types "memory", "hashes", "trees", "file" and "uri", and
+    # others such as "sqlite" that depend on how it was built and on the
+    # storage modules that are installed.  Raises a RedlandError if it does
+    # not have the type or cannot create the store.
     def initialize(store_type='memory',name='',options='')
-      case store_type
-      when "memory";
-      when "hashes";
-      when "file";
-      when "uri";
-      when "mysql";
-      when "sqlite";
-      when "postgresql";
-      else
-        raise RedlandError.new("Failed to initialize storage, unknown storage type [#{store_type}]")
-      end
       @name = name
       @store_type = store_type
       @store=Redland.librdf_new_storage($world.world,store_type,name,options)
       unless @store
-        raise RedlandError.new("Creating Storage Failed")
+        raise RedlandError.new("Creating storage of type [#{store_type}] failed")
       end
 
       @handle = StorageHandle.new(@store)

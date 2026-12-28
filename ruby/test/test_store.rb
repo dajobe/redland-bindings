@@ -14,6 +14,21 @@ class TestStore < Test::Unit::TestCase
     store = nil
   end
 
+  # librdf decides which types there are
+  def test_store_types()
+    ['memory','hashes','trees'].each do |type|
+      options = type == 'hashes' ? "hash-type='memory'" : ''
+      store = TripleStore.new(type,'thestore',options)
+      assert_equal(type,store.store_type)
+      model = Model.new(store)
+      st = Statement.new(Uri.new('http://example.org/s'),Uri.new('http://example.org/p'),'v')
+      model.add_statement(st)
+      assert_equal([st],model.triples)
+    end
+    error = assert_raise(RedlandError){ TripleStore.new('bogus','thestore') }
+    assert(error.message.include?('[bogus]'))
+  end
+
   # need_bdb omits tests, so check that it can tell what librdf has
   def test_hash_type()
     assert(hash_type?('memory'))
