@@ -115,7 +115,6 @@ librdf_call_python_message(int code, int level, int facility,
 
 
 static char* librdf_python_error_message = NULL;
-static char* librdf_python_warning_message = NULL;
 
 static PyObject *PyRedland_Warning;
 static PyObject *PyRedland_Error;
@@ -263,43 +262,36 @@ static struct PyModuleDef librdf_python_moduledef = {
 };
 
 /*
- * stores a redland error message for later
+ * emits a redland warning message or stores an error message for later
  */
 static int
 librdf_python_message_handler(int is_warning, const char *message)
 {
   int len;
-  char **buffer;
 
-  if(is_warning)
-    buffer=&librdf_python_warning_message;
-  else
-    buffer=&librdf_python_error_message;
+  if(is_warning) {
+    /* Emit warnings right away.  This can call Python code that uses
+     * Redland, so the message must not be stored where the %exception code
+     * of another function would find it.
+     */
+    PyErr_Warn(PyRedland_Warning, message);
+    return 1;
+  }
 
-  if(*buffer) {
-    /* There is already a pending warning or error, return not handled */
+  if(librdf_python_error_message) {
+    /* There is already a pending error, return not handled */
     return 0;
-    /* alternative: discard the older one with free(*buffer); */
+    /* alternative: discard the older one with free() */
   }
 
   len=strlen(message);
-  *buffer=(char*)malloc(len+1);
-  if(!*buffer) {
+  librdf_python_error_message=(char*)malloc(len+1);
+  if(!librdf_python_error_message) {
     fprintf(stderr, "librdf_python_message_handler: Out of memory\n");
     return 0;
   }
   
-  strncpy(*buffer, message, len+1);
-
-  /*
-   * Emit warnings right away
-   * Note: this makes the %exception code for warning never run
-   */
-  if(*buffer == librdf_python_warning_message) {
-    PyErr_Warn(PyRedland_Warning, librdf_python_warning_message);
-    free(librdf_python_warning_message);
-    librdf_python_warning_message=NULL;
-  }
+  strncpy(librdf_python_error_message, message, len+1);
   
   return 1;
 }

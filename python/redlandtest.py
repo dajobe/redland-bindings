@@ -580,6 +580,17 @@ class RedlandCallbackCase(unittest.TestCase):
                     self.warning, self.base))
         self.assertEqual([w.category for w in caught], [RedlandWarning])
 
+    def testWarningHookUsesRedland(self):
+        calls = []
+        def show(message, *args, **kwargs):
+            calls.append(str(Uri(self.base)))
+        with warnings.catch_warnings():
+            warnings.simplefilter("always")
+            warnings.showwarning = show
+            self.assertTrue(RDFXMLParser().parse_string_into_model(Model(),
+                    self.warning, self.base))
+        self.assertEqual(calls, [self.base])
+
     def testUriFilterException(self):
         for error in (ValueError, KeyboardInterrupt, RedlandError):
             calls = []
