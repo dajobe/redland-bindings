@@ -52,11 +52,11 @@ PYTHON_LIB="$$dc_install_base/lib/python" \
 
 if MAINTAINER_MODE
 # Create some text files from HTML sources
-LYNX=lynx
+PANDOC=pandoc
 
-# Leaves the old file alone when lynx is missing or fails
-HTML_TO_TEXT=TERM=vt100 $(LYNX) -dump $< > $@.tmp && \
-sed -e 's,file://localhost.*bindings/,,' $@.tmp > $@; \
+# Leaves the old file alone when pandoc is missing or fails
+HTML_TO_TEXT=$(PANDOC) --from=html --to=plain --wrap=auto --columns=80 \
+$< > $@.tmp && mv $@.tmp $@; \
 status=$$?; rm -f $@.tmp; exit $$status
 
 SUFFIXES = .html .txt

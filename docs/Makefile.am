@@ -41,8 +41,8 @@ MAINTAINERCLEANFILES=pod pydoc rdoc-stamp
 PERL=perl
 
 # Create some text files from HTML sources
-LYNX=lynx
-LYNXARGS=-dump -nolist
+PANDOC=pandoc
+HTML_TO_TEXT=$(PANDOC) --from=html --to=plain --wrap=auto --columns=80
 
 SUFFIXES = .html .txt .sgml .ps .pdf .pm .pod .3
 
@@ -51,7 +51,7 @@ pod: $(PERL_HTML_POD_FILES)
 pydoc: $(PYTHON_HTML_PYDOC_FILES)
 
 .html.txt:
-	$(LYNX) $(LYNXARGS) $< > $@
+	$(HTML_TO_TEXT) $< > $@
 
 if MAINTAINER_MODE
 # PERL
@@ -98,6 +98,6 @@ clean-local:
 	rm -rf pod2htm*
 
 README: README.html
-	$(LYNX) $(LYNXARGS) $< > $@ || { rm -f $@; exit 1; }
+	$(HTML_TO_TEXT) $< > $@ || { rm -f $@; exit 1; }
 
 @SET_MAKE@
