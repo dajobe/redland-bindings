@@ -93,7 +93,6 @@ librdf_php_argument_is_not_null(const char* function, int argnum)
   return 0;
 }
 
-static raptor_locator librdf_php_locator;
 static int librdf_php_log_level=0;
 static int librdf_php_log_code=0;
 static char* librdf_php_log_message=NULL;
@@ -131,23 +130,8 @@ librdf_php_free_last_log(void)
 static int
 librdf_php_logger_handler(void *user_data, librdf_log_message *log_msg)
 {
-  raptor_locator* locator = log_msg->locator;
-
-  if(librdf_php_locator.file)
-    free((char*)librdf_php_locator.file);
-  if(librdf_php_locator.uri)
-    raptor_free_uri(librdf_php_locator.uri);
   if(librdf_php_log_message)
     free(librdf_php_log_message);
-
-  if(locator) {
-    memcpy(&librdf_php_locator, locator, sizeof(raptor_locator));
-    if(locator->file)
-      librdf_php_locator.file=strdup(locator->file);
-    if(locator->uri)
-      librdf_php_locator.uri=raptor_uri_copy(locator->uri);
-  } else
-    memset(&librdf_php_locator, '\0', sizeof(raptor_locator));
 
   librdf_php_log_level=log_msg->level;
   librdf_php_log_code=log_msg->code;
@@ -192,7 +176,6 @@ librdf_php_world_init(void)
                                                             exception_ce);
 #endif
 
-    memset(&librdf_php_locator, '\0', sizeof(raptor_locator));
     librdf_php_log_code=0;
     librdf_php_log_message=NULL;
     

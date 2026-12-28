@@ -91,7 +91,12 @@ check-local: test-php
 # See the manual for the php command:
 #  http://www.php.net/manual/en/features.commandline.php
 #
+# GLIBC_TUNABLES makes the GNU C library overwrite memory when it is freed
+# so that using it afterwards fails.  It does not do that for memory in the
+# tcache so that is turned off.  Other C libraries ignore this.
+#
 # 1.0.11.1: Added -d enable_dl=On because sometimes this test gives a warning"
 test-php: $(PHP_PACKAGE).$(PHP_SO_SUFFIX) $(srcdir)/test.php
 	PHP_INI_SCAN_DIR= \
+	GLIBC_TUNABLES=glibc.malloc.perturb=165:glibc.malloc.tcache_count=0 \
 	  $(RUN)$(PHP) -d enable_dl=On -c $(srcdir) $(srcdir)/test.php

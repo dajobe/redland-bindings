@@ -329,6 +329,32 @@ librdf_free_model($model);
 librdf_free_storage($storage);
 
 
+/* A message about a syntax error has a location with a URI.  Logging another
+ * after the world of that URI is freed must not use it.  This ends the use of
+ * $world so has to be last. */
+$other_world=librdf_new_world();
+librdf_world_open($other_world);
+librdf_php_world_set_logger($other_world);
+
+$parser=librdf_new_parser($world,'ntriples',null,null);
+$uri=librdf_new_uri($world,'http://example.org/');
+$storage=librdf_new_storage($world,'memory','bad','');
+$model=librdf_new_model($world,$storage,'');
+librdf_php_free_last_log();
+librdf_parser_parse_string_into_model($parser,"junk\n",$uri,$model);
+check(librdf_php_last_log_message() !== null, 'syntax error is logged');
+librdf_free_model($model);
+librdf_free_storage($storage);
+librdf_free_uri($uri);
+librdf_free_parser($parser);
+librdf_php_world_finish();
+
+librdf_internal_test_error($other_world);
+check(librdf_php_last_log_message() === 'test error message number 1.',
+      'message logged after the first world is freed');
+librdf_free_world($other_world);
+
+
 if ($failures) {
   print "$failures tests FAILED\n";
   exit(1);
