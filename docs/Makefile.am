@@ -72,7 +72,7 @@ $(PYTHON_HTML_PYDOC_FILES): pydoc/%.html: $(srcdir)/../python/RDF.html $(srcdir)
 	mkdir -p pydoc
 	$(PERL) $(srcdir)/fix-python-xhtml $@ < $<
 
-.pod.html: $(srcdir)/fix-pod-xhtml
+.pod.html:
 	pod2html --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
 	rm -f pod2htm*
 
