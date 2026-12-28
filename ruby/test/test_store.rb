@@ -29,28 +29,59 @@ class TestStore < Test::Unit::TestCase
     assert(error.message.include?('[bogus]'))
   end
 
-  # need_bdb omits tests, so check that it can tell what librdf has
+  # with_bdb_dir omits tests, so check that it can tell what librdf has
   def test_hash_type()
     assert(hash_type?('memory'))
     assert(!hash_type?('bogus'))
   end
 
+  # The stores are closed when the process that uses them exits.  Berkeley DB
+  # complains if that is after the directory was removed, so these use another
+  # process.
   def test_hash_bdb()
-    need_bdb
-    store = HashStore.new('bdb','mystore')
-    assert_equal('bdb',store.hash_type)
-    model = Model.new(store)
-    model.add(
-      Uri.new("http://xmlns.com"),
-      Uri.new("http://predicate"),
-      "baz"
-    )
-    st = Statement.new(
-      Uri.new("http://xmlns.com"),
-      Uri.new("http://predicate"),
-      "baz"
-    )
-    assert(model.include_statement?(st))
+    with_bdb_dir do |dir|
+      run_script(<<EOS)
+require 'rdf/redland'
+include Redland
+store = HashStore.new('bdb','mystore',#{dir.inspect})
+raise 'wrong hash type' if store.hash_type != 'bdb'
+model = Model.new(store)
+model.add(Uri.new('http://xmlns.com'),Uri.new('http://predicate'),'baz')
+st = Statement.new(Uri.new('http://xmlns.com'),Uri.new('http://predicate'),'baz')
+raise 'no statement' if not model.include_statement?(st)
+puts 'done'
+EOS
+      assert(!Dir.glob(File.join(dir,'mystore*.db')).empty?)
+    end
+  end
+
+  # Open a store that exists already
+  def test_open_bdb()
+    with_bdb_dir do |dir|
+      setup = "require 'rdf/redland'; include Redland; uri = Uri.new('http://example.org/'); "
+      run_script(setup+"Model.new(HashStore.new('bdb','mystore',#{dir.inspect})).add(uri,uri,'v'); puts 'done'")
+      # HashOpen only looks in the current directory
+      ["HashStore.read_store('mystore',#{dir.inspect},false)",
+       "(Dir.chdir(#{dir.inspect}); HashOpen.new('mystore'))"].each do |store|
+        run_script(setup+<<EOS)
+triples = Model.new(#{store}).triples
+raise triples.to_s if triples != [Statement.new(uri,uri,'v')]
+puts 'done'
+EOS
+      end
+    end
+  end
+
+  # All the classes check that librdf made the storage
+  def test_failure()
+    original = Redland.method(:librdf_new_storage)
+    Redland.define_singleton_method(:librdf_new_storage){|*args| nil}
+    [proc{ TripleStore.new }, proc{ MemoryStore.new }, proc{ HashStore.new },
+     proc{ HashOpen.new('thestore') }, proc{ FileStore.new('thestore','') }].each do |call|
+      assert_raise(RedlandError){ call.call }
+    end
+  ensure
+    Redland.define_singleton_method(:librdf_new_storage,original)
   end
 
   def test_hash_raises()

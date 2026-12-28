@@ -35,8 +35,10 @@ class TestHash < Test::Unit::TestCase
   end
 
   def test_bdb_hash
-    need_bdb
-    store = HashStore.new('bdb','thestore')
+    with_bdb_dir do |dir|
+      store = HashStore.new('bdb','thestore',dir)
+      assert_equal('bdb',store.hash_type)
+    end
     
   end
 

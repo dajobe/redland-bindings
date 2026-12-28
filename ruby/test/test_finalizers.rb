@@ -1,7 +1,6 @@
 require 'test/unit'
-require 'rbconfig'
-require 'timeout'
 require 'rdf/redland'
+require_relative 'test_helper'
 
 # Ruby runs finalizers in any order, so these check that the librdf objects are
 # still freed in the order that librdf needs.  Getting it wrong crashes the
@@ -9,6 +8,7 @@ require 'rdf/redland'
 # scripts run in a Ruby process of their own.
 class TestFinalizers < Test::Unit::TestCase
   include Redland
+  include TestHelper
 
   SETUP = <<'EOS'
 require 'rdf/redland'
@@ -37,18 +37,7 @@ end
 EOS
 
   def run_script(script)
-    args = $LOAD_PATH.map{|dir| "-I#{File.expand_path(dir)}"}
-    output = ''
-    IO.popen([RbConfig.ruby,*args,'-e',SETUP+script,{:err=>[:child,:out]}]) do |io|
-      begin
-        Timeout.timeout(120){ output = io.read }
-      rescue Timeout::Error
-        Process.kill(:KILL,io.pid)
-        output = 'timed out'
-      end
-    end
-    assert($?.success?,"#{$?}: #{output[0,1000]}")
-    assert_equal("done\n",output)
+    super(SETUP+script)
   end
 
   # The object and what it was made from become garbage together

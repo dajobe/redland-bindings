@@ -1,12 +1,12 @@
 require 'test/unit'
-require 'rbconfig'
-require 'timeout'
 require 'rdf/redland'
 require 'rdf/redland/node'
+require_relative 'test_helper'
 
 
 class TestStatement < Test::Unit::TestCase
   include Redland
+  include TestHelper
 
   def test_initialize()
     st = Statement.new(Uri.new("http://foo"),Uri.new("http://bar"),"baz")
@@ -32,7 +32,7 @@ class TestStatement < Test::Unit::TestCase
   # A missing part is nil.  Reading a missing object used to crash, so this
   # runs in a Ruby process of its own.
   def test_partial_statements()
-    script = <<'EOS'
+    run_script(<<'EOS')
 require 'rdf/redland'
 include Redland
 uri = Uri.new('http://example.org/a')
@@ -52,17 +52,5 @@ parts = [:subject,:predicate,:object]
 end
 puts 'done'
 EOS
-    args = $LOAD_PATH.map{|dir| "-I#{File.expand_path(dir)}"}
-    output = ''
-    IO.popen([RbConfig.ruby,*args,'-e',script,{:err=>[:child,:out]}]) do |io|
-      begin
-        Timeout.timeout(120){ output = io.read }
-      rescue Timeout::Error
-        Process.kill(:KILL,io.pid)
-        output = 'timed out'
-      end
-    end
-    assert($?.success?,"#{$?}: #{output[0,1000]}")
-    assert_equal("done\n",output)
   end
 end
