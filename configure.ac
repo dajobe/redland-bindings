@@ -61,13 +61,16 @@ AC_CHECK_PROGS(PERL, perl)
 AC_CHECK_PROGS(PHP, php)
 AC_CHECK_PROGS(RUBY, ruby)
 AC_CHECK_PROGS(SWIG, swig)
-# Gnome
 AC_CHECK_PROGS(PKG_CONFIG, pkg-config)
+if test "X$PKG_CONFIG" = X; then
+  AC_MSG_ERROR(pkg-config was not found - it is needed to find Redland)
+fi
 
 dnl FIXME - require SWIG 2+ from next release
 SWIG_MIN_VERSION=1.3.26
 SWIG_RECOMMENDED_VERSION=2.0.0
 
+swig_usable=no
 AC_MSG_CHECKING(SWIG support)
 if test "X$SWIG" != "X"; then
   SWIG_VERSION=`$SWIG -version 2>&1 |sed -ne 's/^SWIG Version //p'`
@@ -77,6 +80,7 @@ if test "X$SWIG" != "X"; then
   SWIG_REC_VERSION_DEC=`echo $SWIG_RECOMMENDED_VERSION | $AWK -F. '{printf("%d\n", 10000*$1 + 100*$2 + $3)};'`
 
   if test $SWIG_VERSION_DEC -ge $SWIG_MIN_VERSION_DEC; then
+    swig_usable=yes
     if test $SWIG_VERSION_DEC -ge $SWIG_REC_VERSION_DEC; then
       AC_MSG_RESULT($SWIG_VERSION - OK)
     else
@@ -85,19 +89,10 @@ if test "X$SWIG" != "X"; then
       AC_MSG_WARN(SWIG $SWIG_RECOMMENDED_VERSION will be REQUIRED from the next release)
     fi
   else
-    AC_MSG_RESULT($SWIG_VERSION - too old to generate language interfaces)
-    if test -r $srcdir/perl/CORE_wrap.c ; then
-      AC_MSG_WARN(Pre-generated language interface files are present)
-      AC_MSG_WARN(If you want to change the interfaces you will need)
-      AC_MSG_WARN(SWIG version $SWIG_MIN_VERSION from http://www.swig.org/)
-    else
-      AC_MSG_WARN(There are no pre-generated language interface files)
-      AC_MSG_WARN(Redland language interfaces will NOT build.)
-      AC_MSG_WARN(If you want to build them you will need)
-      AC_MSG_WARN(SWIG version $SWIG_MIN_VERSION from http://www.swig.org/)
-      AC_MSG_WARN(Alternatively copy the pre-generated interface)
-      AC_MSG_WARN(files from a released version)
-    fi
+    AC_MSG_RESULT('$SWIG_VERSION' - too old to generate language interfaces)
+    AC_MSG_WARN(Only pre-generated language interface files can be used)
+    AC_MSG_WARN(If you want to change the interfaces you will need)
+    AC_MSG_WARN(SWIG version $SWIG_MIN_VERSION from http://www.swig.org/)
   fi
 else
   AC_MSG_RESULT(not present - using pre-generated interface files)
@@ -130,10 +125,6 @@ LUA_LDFLAGS=
 LUA_INSTALLDIR=
 if test "X$with_lua" = Xyes; then
   AC_MSG_CHECKING(LUA Version)
-  if test "X$PKG_CONFIG" = X; then
-    AC_MSG_RESULT(unknown)
-    AC_MSG_ERROR(Lua API enabled but pkg-config was not found - it is needed to find Lua)
-  fi
 
   # The Lua command decides the version, such as 5.4.  A module only works
   # with the version of Lua that it was compiled for.
@@ -359,7 +350,7 @@ AC_SUBST(PERL_VERSION)
 AC_SUBST(PERLINSTALLSITEARCH)
 AC_SUBST(PERLMAN3DIR)
 
-AC_ARG_WITH(perl-makemaker-args, [  --with-perl-makemaker-options=ARGS Set args for Perl Makefile.PL invocation (default '')], perl_makemaker_args="$withval", perl_makemaker_args="")
+AC_ARG_WITH(perl-makemaker-args, [  --with-perl-makemaker-args=ARGS Set args for Perl Makefile.PL invocation (default '')], perl_makemaker_args="$withval", perl_makemaker_args="")
 PERL_MAKEMAKER_ARGS="$perl_makemaker_args"
 AC_SUBST(PERL_MAKEMAKER_ARGS)
 
@@ -680,11 +671,6 @@ LIBRDF_LDFLAGS="$LDFLAGS $LIBS"
 
 
 # redland is REQUIRED
-changequote(<<, >>)dnl
-OUR_REDLAND_VERSION=`echo $PACKAGE_VERSION | sed -e 's,\.[0-9]$,,'`
-changequote([, ])dnl
-OUR_REDLAND_VERSION_DEC=`echo $OUR_REDLAND_VERSION | $AWK -F. '{printf("%d\n", 10000*$1 + 100*$2 + $3)};'`
-
 REDLAND_VERSION=
 
 AC_MSG_CHECKING(for redland)
@@ -697,7 +683,7 @@ if $PKG_CONFIG --exists redland; then
 else
   AC_MSG_RESULT(not found)
 
-  AC_MSG_ERROR(Redland is not installed - see http://librdf.org/ to get a version $OUR_REDLAND_VERSION or newer)
+  AC_MSG_ERROR(Redland is not installed - see http://librdf.org/ to get a version $MIN_REDLAND_VERSION or newer)
 fi
 
 
@@ -740,7 +726,7 @@ SD="$languages"
 AC_SUBST(SD)
 
 dnl Without SWIG the languages need the generated files of a release
-if test "X$SWIG" = X; then
+if test $swig_usable = no; then
   for language in $languages; do
     case $language in
       perl)
@@ -754,10 +740,11 @@ if test "X$SWIG" = X; then
         ;;
     esac
     if test ! -r $srcdir/$swig_output && test ! -r $swig_output; then
-      AC_MSG_ERROR(SWIG was not found and there is no generated $swig_output - install SWIG $SWIG_MIN_VERSION or newer or build from a release)
+      AC_MSG_ERROR(No usable SWIG was found and there is no generated $swig_output - install SWIG $SWIG_MIN_VERSION or newer or build from a release)
     fi
   done
-
+fi
+if test "X$SWIG" = X; then
   # The rules that run SWIG then fail with the name of the missing command
   SWIG=swig
 fi
