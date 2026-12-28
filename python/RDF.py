@@ -1993,7 +1993,10 @@ standard configuration of Raptor.
   def set_uri_filter(self, filter):
     """Set a function for rejecting retrieval of URIs seen during parsing.
 
-   Return False or 0 to not reject the URI
+   The URI is rejected if the function returns any true value, so return
+   False, 0 or None to not reject it.  If the function raises an exception,
+   the URI is rejected and the exception is raised when the parsing has
+   finished.
 
    def reject(uri):
      if "bad" == uri:

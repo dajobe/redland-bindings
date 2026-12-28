@@ -195,10 +195,8 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
   result = PyObject_CallObject(callback, arglist);
   Py_DECREF(arglist);
   if(result) {
-    /* Any integer but 0 rejects, including those too large for a C type */
-    if(PyLong_Check(result))
-      rc=(PyObject_IsTrue(result) != 0);
-    
+    /* Any true value rejects, and so does one that raises an exception */
+    rc=(PyObject_IsTrue(result) != 0);
     Py_DECREF(result);
   } else
     rc=1;

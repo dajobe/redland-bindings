@@ -796,12 +796,25 @@ class RedlandCallbackCase(unittest.TestCase):
 
     def testUriFilterResult(self):
         for result, size in ((False, 3), (0, 3), (None, 3), (True, 0),
-                             (1, 0), (-1, 0), (2 ** 32, 0), (2 ** 70, 0)):
+                             (1, 0), (-1, 0), (2 ** 32, 0), (2 ** 70, 0),
+                             ("", 3), ("yes", 0), ([], 3), ([0], 0),
+                             (0.0, 3), (0.5, 0), (object(), 0)):
             parser = RDFXMLParser()
             parser.set_uri_filter(lambda uri: result)
             model = Model()
             parser.parse_into_model(model, "file:../data/dc.rdf")
             self.assertEqual(model.size(), size, repr(result))
+
+    def testUriFilterResultException(self):
+        class Result(object):
+            def __bool__(self):
+                raise ValueError("from result")
+        parser = RDFXMLParser()
+        parser.set_uri_filter(lambda uri: Result())
+        model = Model()
+        self.assertRaises(ValueError, parser.parse_into_model, model,
+                          "file:../data/dc.rdf")
+        self.assertEqual(model.size(), 0)
 
 
 class RedlandFeaturesCase(unittest.TestCase):
