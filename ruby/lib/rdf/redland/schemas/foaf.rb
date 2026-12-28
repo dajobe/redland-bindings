@@ -3,12 +3,12 @@ require 'rdf/redland'
 module FOAF
 
   NS = Redland::Namespace.new('http://xmlns.com/foaf/0.1/')
-  FIRST = NS['first']
+  FIRST = NS['firstName']
   SURNAME = NS['surname']
   PHONE = NS['phone']
   TITLE = NS['title']
   MBOX = NS['mbox']
-  MBOXSHAL1 = NS['mbox_shal1sum']
+  MBOXSHAL1 = NS['mbox_sha1sum']
   NAME = NS['name']
   NICK = NS['nick']
   IMAGE = NS['image']

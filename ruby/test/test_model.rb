@@ -3,6 +3,7 @@ require 'stringio'
 require 'rdf/redland'
 require 'rdf/redland/constants'
 require 'rdf/redland/schemas/foaf'
+require 'rdf/redland/schemas/owl'
 
 class TestModel < Test::Unit::TestCase
   include Redland
@@ -140,6 +141,13 @@ class TestModel < Test::Unit::TestCase
     #contexts = model.contexts()
     #puts "## CONTEXTS ARE #{contexts}"
     #assert_equal(2,contexts.size)    
+  end
+
+  # These are names that the vocabularies define
+  def test_schema_names()
+    assert_equal('http://xmlns.com/foaf/0.1/firstName',FOAF::FIRST.to_s)
+    assert_equal('http://xmlns.com/foaf/0.1/mbox_sha1sum',FOAF::MBOXSHAL1.to_s)
+    assert_equal('http://www.w3.org/2002/07/owl#Thing',OWL::OWL_THING.to_s)
   end
 
   # The FOAF module can be added to any object that has a model

@@ -7,7 +7,7 @@ module Redland::OWL
   OWL_CLASS = OWLNS['Class']
   OWL_OBJECT_PROPERTY = OWLNS['ObjectProperty']
   OWL_DATATYPE_PROPERTY = OWLNS['DatatypeProperty']
-  OWL_THING = OWLNS['OwlThing']
+  OWL_THING = OWLNS['Thing']
 
   def add_datatype(prop)
     
