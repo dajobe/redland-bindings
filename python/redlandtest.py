@@ -154,6 +154,15 @@ class RedlandGetsCase(unittest.TestCase):
         self.assertTrue( (self.node3 in predicates) and (self.node1 in predicates),
                 "predicates should contain node3 and node1")
 
+    def testIteratorHaveElements(self):
+        iterator = self.model.get_targets(self.node1, self.node2)
+        count = 0
+        while iterator.have_elements():
+            count += 1
+            next(iterator)
+        self.assertEqual(count, 2)
+        self.assertTrue(iterator.end())
+
     def testGetsC(self):
         sources = list(self.modelC.get_sources_context(self.node2, self.node4))
         self.assertTrue( ((self.node1, self.context_node) in sources) and

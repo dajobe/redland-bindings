@@ -1307,7 +1307,7 @@ class Iterator(_Wrapper):
   def have_elements(self):
     print("""RDF.Iterator method have_elements is deprecated,
 please use 'not iterator.end' instead.""")
-    return Redland.librdf_iterator_have_elements(self._iterator)
+    return not self.end()
 
   def current(self):
     """Return the current object on the Iterator"""
