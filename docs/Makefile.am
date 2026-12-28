@@ -54,10 +54,14 @@ pydoc: $(PYTHON_HTML_PYDOC_FILES)
 	$(HTML_TO_TEXT) $< > $@
 
 if MAINTAINER_MODE
+# The fix-*-xhtml scripts write nothing and fail when a page they are
+# given is empty or not what they expect, so a tool that is missing or
+# fails stops the build here.
+
 # PERL
 $(PERL_HTML_POD_FILES): pod/%.html: $(srcdir)/../perl/lib/%.pm $(srcdir)/fix-pod-xhtml
 	mkdir -p pod/RDF/Redland
-	-pod2html --noindex --htmlroot /docs/pod --infile=$< | tidy -asxml -wrap 1000 2>/dev/null | $(PERL) $(srcdir)/fix-pod-xhtml $@
+	pod2html --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
 	rm -f pod2htm*
 
 $(srcdir)/../python/RDF.html: $(srcdir)/../python/RDF.py
@@ -69,7 +73,7 @@ $(PYTHON_HTML_PYDOC_FILES): pydoc/%.html: $(srcdir)/../python/RDF.html $(srcdir)
 	-tidy -asxml -wrap 1000 $< 2>/dev/null | $(PERL) $(srcdir)/fix-python-xhtml $@
 
 .pod.html: $(srcdir)/fix-pod-xhtml
-	-pod2html --noindex --htmlroot /docs/pod --infile=$< | tidy -asxml -wrap 1000 2>/dev/null | $(PERL) $(srcdir)/fix-pod-xhtml $@
+	pod2html --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
 	rm -f pod2htm*
 
 # RUBY
