@@ -154,6 +154,16 @@ TRIPLES
     assert_equal(2,model.contexts.size)
   end
 
+  def test_context_of_parser()
+    context = Uri.new('http://www.faa.gov')
+    parser = Parser.new('ntriples',nil,nil,context)
+    assert_same(context,parser.context)
+    model = Model.new(HashStore.new('memory','thestore'))
+    parser.parse_into_model(model,'file:./one.nt')
+    assert_equal([Node.new(context)],model.contexts)
+    assert_nil(Parser.new.context)
+  end
+
   def test_string_needs_base_uri()
     parser = Parser.ntriples()
     assert_raise(RedlandError){ parser.parse_string_into_model(Model.new,'') }

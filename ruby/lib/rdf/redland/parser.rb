@@ -19,6 +19,7 @@ module Redland
   #   parser = Parser.ntriples()
   #   parser.parse_into_model(model,'file:./ical.rdf')
   class Parser
+    # The context for the statements that are parsed into a model, if any
     attr_accessor :context
 
     # You shouldn't use this. Used internally for cleanup.
@@ -28,8 +29,9 @@ module Redland
     # name - the parser name
     # mime_type - the MIME type of the syntax. The parser must have it if given
     # uri - URI of the syntax. The parser must have it if given
+    # context - the default context for parsing into a model
     def initialize(name='rdfxml',mime_type=nil,uri=nil,context=nil)
-      @context = nil
+      @context = context
       @idents = []
       uri=uri.uri if uri
       @parser = Redland.librdf_new_parser($world.world,name,mime_type,uri)
