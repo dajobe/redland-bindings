@@ -29,7 +29,7 @@ my @storages=(['memory', '', ''],
 my $tests_per_storage=5;
 
 $|=1;
-print "1..", $tests_per_storage * @storages, "\n";
+print "1..", $tests_per_storage * @storages + 1, "\n";
 
 my $test=1;
 
@@ -124,5 +124,17 @@ for my $args (@storages) {
   result($count == 1, "iterator of $name storage has $count nodes, " .
                       "not 1, after the models and storage were given up");
 }
+
+# A copy of a model has a storage of its own, which it keeps open
+my $storage=RDF::Redland::Storage->new('hashes', 'test5',
+                                       "new='yes',hash-type='memory'");
+my $model=RDF::Redland::Model->new($storage, '');
+my $copy=RDF::Redland::Model->new_from_model($model);
+add_value($copy, 'copy');
+my $count=count_statements($model);
+undef $model;
+undef $storage;
+$count.=' '.count_statements($copy);
+result($count eq '0 1', "a model and its copy have $count statements, not 0 1");
 
 exit 0;

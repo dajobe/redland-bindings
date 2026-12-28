@@ -96,7 +96,7 @@ sub _new_on_storage ($$$) {
 
   # keep a reference to storage so model is always destroyed before storage
   my $self={ MODEL => $storage->{MODEL}, HANDLE => $storage->{MODEL_HANDLE},
-             STORAGE => $storage, SHARED => 1 };
+             STORAGE => $storage };
   bless ($self, $class);
   return $self;
 }
@@ -133,13 +133,15 @@ Create a new model from an existing RDF::Redland::Model I<MODEL> (copy construct
 sub new_from_model ($$) {
   my($proto,$model)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
-  $self->{MODEL}=&RDF::Redland::CORE::librdf_new_model_from_model($model->{MODEL});
-  return undef if !$self->{MODEL};
-  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{MODEL},\&RDF::Redland::CORE::librdf_free_model);
 
-  bless ($self, $class);
-  return $self;
+  # librdf_new_model_from_model also copies the storage and does not free
+  # that copy with the model, so do the same here with a storage object
+  my $storage=RDF::Redland::Storage->new_from_storage($model->{STORAGE});
+  return undef if !$storage;
+
+  return _new_on_storage($class, $storage, sub {
+    &RDF::Redland::CORE::librdf_new_model_with_options($RDF::Redland::World->{WORLD},$storage->{STORAGE},undef);
+  });
 }
 
 =pod
@@ -152,8 +154,7 @@ sub new_from_model ($$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Model DESTROY $self" if $RDF::Redland::Debug;
-  # The storage frees a librdf model that is shared by its models
-  &RDF::Redland::_free_handle($self->{HANDLE}) if !$self->{SHARED};
+  # The storage frees the librdf model, which is shared by its models
   warn "RDF::Redland::Model DESTROY done\n" if $RDF::Redland::Debug;
 }
 
