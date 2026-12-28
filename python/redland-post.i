@@ -34,6 +34,7 @@ static PyObject *librdf_python_callback = NULL;
 static PyObject * librdf_python_set_callback(PyObject *dummy, PyObject *args);
 static PyObject * librdf_python_reset_callback(PyObject *dummy, PyObject *args);
 static PyObject * librdf_python_set_parser_uri_filter(PyObject *dummy, PyObject *args);
+static PyObject * librdf_python_reset_parser_uri_filter(PyObject *dummy, PyObject *args);
 
 
 /*
@@ -181,6 +182,10 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
   int rc=0;
   PyObject *callback=(PyObject*)user_data;
   
+  /* The filter was reset */
+  if(!callback)
+    return 0;
+
   /* Python code cannot be called with an exception waiting to be raised */
   if(PyErr_Occurred())
     return 1;
@@ -192,7 +197,10 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
   if(!arglist)
     return 1;
 
+  /* The callback may set another one, which must not free this one yet */
+  Py_INCREF(callback);
   result = PyObject_CallObject(callback, arglist);
+  Py_DECREF(callback);
   Py_DECREF(arglist);
   if(result) {
     /* Any true value rejects, and so does one that raises an exception */
@@ -206,58 +214,100 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
 
 
 /*
+ * helper function to get the librdf_parser from its SWIG object.  Returns
+ * NULL with an exception set if it is not one.
+ */
+static librdf_parser*
+librdf_python_get_parser(PyObject *object)
+{
+  void *parser = NULL;
+
+  /* SWIG turns None into NULL */
+  if(!SWIG_IsOK(SWIG_ConvertPtr(object, &parser, SWIGTYPE_p_librdf_parser_s,
+                                0)) || !parser) {
+    PyErr_SetString(PyExc_TypeError, "parameter must be a 'librdf_parser *'");
+    return NULL;
+  }
+
+  return (librdf_parser*)parser;
+}
+
+
+/*
  * set the parser URI filter callback
+ *
+ * The parser has a reference to the callback, which is not dropped when the
+ * parser is freed, so librdf_python_reset_parser_uri_filter must be called
+ * before that.
  */
 static PyObject *
 librdf_python_set_parser_uri_filter(PyObject *dummy, PyObject *args)
 {
-  PyObject *result = NULL;
-  PyObject *temp;
-  PyObject * obj0 = 0 ;
-  void *argp1 = 0 ;
-  int res1 = 0 ;
-  librdf_parser* parser=NULL;
+  PyObject *object;
+  PyObject *callback;
+  librdf_parser *parser;
   librdf_uri_filter_func current_filter;
-  void* current_filter_user_data;
-  
-  if (PyArg_ParseTuple(args, "OO:set_parser_uri_filter", &obj0, &temp)) {
-    /* first argument: SWIG wrapped librdf_parser* */
-    res1 = SWIG_ConvertPtr(obj0, &argp1,SWIGTYPE_p_librdf_parser_s, 0 |  0 );
-    if (!SWIG_IsOK(res1)) {
-      SWIG_exception_fail(SWIG_ArgError(res1), "in 'librdf_python_set_parser_uri_filter', argument 1 of type 'librdf_parser *'"); 
-    }
-    parser = (librdf_parser *)(argp1);
+  void *current_callback = NULL;
 
-    /* second argument: PyObject* callback function */
-    if (!PyCallable_Check(temp)) {
-      PyErr_SetString(PyExc_TypeError, "parameter must be callable");
-      return NULL;
-    }
+  if(!PyArg_ParseTuple(args, "OO:set_parser_uri_filter", &object, &callback))
+    return NULL;
 
-    /* Add a reference to new callback */
-    Py_XINCREF(temp);
+  parser = librdf_python_get_parser(object);
+  if(!parser)
+    return NULL;
 
-    /* FIXME: The above object reference should be remembered and
-     * Py_XDECREFed when the parser is destroyed
-     */
-
-    /* Check for any existing callback to discard */
-    current_filter=librdf_parser_get_uri_filter(parser,
-                                                &current_filter_user_data);
-    if(current_filter) {
-      Py_XDECREF((PyObject*)current_filter_user_data);
-    }
-
-    /* Set new callback */
-    librdf_parser_set_uri_filter(parser, librdf_call_python_uri_filter, temp);
-
-    /* Boilerplate to return "None" */
-    Py_INCREF(Py_None);
-    result = Py_None;
+  if(!PyCallable_Check(callback)) {
+    PyErr_SetString(PyExc_TypeError, "parameter must be callable");
+    return NULL;
   }
-  return result;
-fail:
-  return NULL;
+
+  /* Check for any existing callback to discard */
+  current_filter = librdf_parser_get_uri_filter(parser, &current_callback);
+
+  /* Set new callback and add a reference to it */
+  Py_INCREF(callback);
+  librdf_parser_set_uri_filter(parser, librdf_call_python_uri_filter,
+                               callback);
+
+  /* This can call Python code so is done last */
+  if(current_filter == librdf_call_python_uri_filter)
+    Py_XDECREF((PyObject*)current_callback);
+
+  /* Boilerplate to return "None" */
+  Py_INCREF(Py_None);
+  return Py_None;
+}
+
+
+/*
+ * drop the reference to the parser URI filter callback, if there is one
+ */
+static PyObject *
+librdf_python_reset_parser_uri_filter(PyObject *dummy, PyObject *args)
+{
+  PyObject *object;
+  librdf_parser *parser;
+  void *current_callback = NULL;
+
+  if(!PyArg_ParseTuple(args, "O:reset_parser_uri_filter", &object))
+    return NULL;
+
+  parser = librdf_python_get_parser(object);
+  if(!parser)
+    return NULL;
+
+  if(librdf_parser_get_uri_filter(parser, &current_callback) ==
+     librdf_call_python_uri_filter) {
+    /* librdf calls the filter without a check if it was set when the
+     * parsing started, so leave one that accepts all URIs
+     */
+    librdf_parser_set_uri_filter(parser, librdf_call_python_uri_filter, NULL);
+    Py_XDECREF((PyObject*)current_callback);
+  }
+
+  /* Boilerplate to return "None" */
+  Py_INCREF(Py_None);
+  return Py_None;
 }
 
 
@@ -271,6 +321,8 @@ static PyMethodDef librdf_python_methods [] = {
    "Turn a python Unicode string into the UTF-8 bytes."},
   {"set_parser_uri_filter",  librdf_python_set_parser_uri_filter, METH_VARARGS, 
    "Set a parser's URI filter function"},
+  {"reset_parser_uri_filter",  librdf_python_reset_parser_uri_filter, METH_VARARGS,
+   "Remove a parser's URI filter function, needed before the parser is freed"},
   {NULL, NULL, 0, NULL}        /* Sentinel */
 };
 

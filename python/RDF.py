@@ -80,6 +80,7 @@ UTF-8, and are always returned as str.
 
 import copy
 import string
+import weakref
 
 __all__ = [ "Node",
             "Statement",
@@ -1836,7 +1837,12 @@ class Parser(_Wrapper):
   for the RDF/XML syntax.
   """
 
-  _free = staticmethod(_Redland.librdf_free_parser)
+  _free_parser = staticmethod(_Redland.librdf_free_parser)
+
+  # The function given to set_uri_filter() and one to remove it from the
+  # librdf parser
+  _uri_filter = None
+  _reset_uri_filter = None
 
   def __init__(self, name=None, mime_type=None, uri=None):
     """Create an RDF Parser (constructor).
@@ -1875,6 +1881,11 @@ standard configuration of Raptor.
       print("Destroying RDF.Parser")
     if self._parser:
       self._release()
+
+  def _free(self, parser):
+    if self._reset_uri_filter is not None:
+      self._reset_uri_filter(parser)
+    self._free_parser(parser)
 
   def parse_as_stream(self, uri, base_uri=None):
     """Return a Stream of Statements from parsing the content at
@@ -2005,8 +2016,21 @@ standard configuration of Raptor.
 
    parser.set_uri_filter(reject)
 """
-    import Redland_python
-    Redland_python.set_parser_uri_filter(self._parser, filter)
+    if not callable(filter):
+      raise TypeError("parameter must be callable")
+    self._uri_filter=filter
+
+    if self._reset_uri_filter is None:
+      # The garbage collector cannot see the reference to a function that
+      # the C code has.  So that this object is freed when the filter
+      # refers to it, give that a function that does not refer to either.
+      parser=weakref.ref(self)
+      def call_filter(uri):
+        return parser()._uri_filter(uri)
+
+      import Redland_python
+      Redland_python.set_parser_uri_filter(self._parser, call_filter)
+      self._reset_uri_filter=Redland_python.reset_parser_uri_filter
 
   def namespaces_seen(self):
     """Get a dictionary of prefix/URI pairs for namespaces seen during parsing.

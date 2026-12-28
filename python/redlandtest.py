@@ -805,6 +805,61 @@ class RedlandCallbackCase(unittest.TestCase):
             parser.parse_into_model(model, "file:../data/dc.rdf")
             self.assertEqual(model.size(), size, repr(result))
 
+    def testUriFilterReplaced(self):
+        # The first filter is replaced and freed while librdf is calling it
+        parser = RDFXMLParser()
+        calls = []
+        def second(uri):
+            calls.append("second")
+            return True
+        class First(object):
+            def __call__(self, uri):
+                calls.append("first")
+                parser.set_uri_filter(second)
+                self.used = True
+                return False
+        parser.set_uri_filter(First())
+        for size in (3, 0):
+            model = Model()
+            parser.parse_into_model(model, "file:../data/dc.rdf")
+            self.assertEqual(model.size(), size)
+        self.assertEqual(calls, ["first", "second"])
+
+    def testUriFilterNotCallable(self):
+        parser = RDFXMLParser()
+        self.assertRaises(TypeError, parser.set_uri_filter, "filter")
+        self.assertRaises(TypeError, parser.set_uri_filter, None)
+        parser.set_uri_filter(lambda uri: True)
+        self.assertRaises(TypeError, parser.set_uri_filter, None)
+        model = Model()
+        parser.parse_into_model(model, "file:../data/dc.rdf")
+        self.assertEqual(model.size(), 0)
+
+    def testUriFilterFunctions(self):
+        # The functions of the C code, as used by a Parser
+        import Redland_python
+        parser = RDFXMLParser()
+        calls = []
+        def reset(uri):
+            calls.append(uri)
+            Redland_python.reset_parser_uri_filter(parser._parser)
+            return True
+        def replace(uri):
+            Redland_python.set_parser_uri_filter(parser._parser, reset)
+            return True
+        Redland_python.reset_parser_uri_filter(parser._parser)
+        Redland_python.set_parser_uri_filter(parser._parser, replace)
+        for size in (0, 0, 3, 3):
+            model = Model()
+            parser.parse_into_model(model, "file:../data/dc.rdf")
+            self.assertEqual(model.size(), size)
+        self.assertEqual(len(calls), 1)
+        for bad in (None, "parser", Uri(self.base)._reduri):
+            self.assertRaises(TypeError,
+                              Redland_python.reset_parser_uri_filter, bad)
+            self.assertRaises(TypeError,
+                              Redland_python.set_parser_uri_filter, bad, reset)
+
     def testUriFilterResultException(self):
         class Result(object):
             def __bool__(self):
@@ -1355,6 +1410,72 @@ assert len(made) >= 3 and not freed
 del values
 gc.collect()
 assert sorted(freed) == sorted(made), (made, freed)
+""")
+
+    def testUriFilterFreed(self):
+        self.run_program("""
+import weakref
+class Filter(object):
+    calls = 0
+    def __call__(self, uri):
+        self.calls += 1
+        return False
+def parse(parser):
+    parser.parse_into_model(RDF.Model(), "file:../data/dc.rdf")
+def freed(filter):
+    gc.collect()
+    return filter() is None
+
+# The filter is freed with the parser
+parser, filter = RDF.RDFXMLParser(), Filter()
+ref = weakref.ref(filter)
+parser.set_uri_filter(filter)
+del filter
+parse(parser)
+assert ref().calls == 1
+del parser
+assert freed(ref)
+
+# or when it is replaced
+parser, filter = RDF.RDFXMLParser(), Filter()
+ref = weakref.ref(filter)
+parser.set_uri_filter(filter)
+parser.set_uri_filter(lambda uri: False)
+del filter
+assert freed(ref)
+parse(parser)
+
+# or when they refer to each other
+parser, filter = RDF.RDFXMLParser(), Filter()
+ref, parser_ref = weakref.ref(filter), weakref.ref(parser)
+filter.parser = parser
+parser.set_uri_filter(filter)
+del filter
+parse(parser)
+assert ref().calls == 1
+del parser
+assert freed(ref) and freed(parser_ref)
+
+# but not before a stream that needs the parser
+filter = Filter()
+ref = weakref.ref(filter)
+def stream(filter):
+    parser = RDF.RDFXMLParser()
+    parser.set_uri_filter(filter)
+    return parser.parse_as_stream("file:../data/dc.rdf")
+s = stream(filter)
+del filter
+assert not freed(ref)
+assert len(list(s)) == 3
+del s
+assert freed(ref)
+
+# Some are left at exit
+parser = RDF.RDFXMLParser()
+parser.set_uri_filter(Filter())
+cycle, filter = RDF.RDFXMLParser(), Filter()
+filter.parser = cycle
+cycle.set_uri_filter(filter)
 """)
 
     def testDebug(self):
