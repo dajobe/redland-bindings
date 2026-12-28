@@ -47,7 +47,7 @@ fakedir=$(prefix)
 fake_DATA=build-perl-stamp
 
 EXTRA_DIST= \
-MANIFEST MANIFEST.SKIP Makefile.PL example.pl \
+MANIFEST MANIFEST.SKIP Makefile.PL README example.pl \
 rss-dump.pl \
 redland-pre.i redland-post.i redland-decl.i redland-types.i $(SWIG_OUTPUTS)
 
@@ -79,7 +79,7 @@ lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm: $(PERL_CORE_PACKAGE)_wrap.c
 # MakeMaker needs the sources in the current directory so when building
 # elsewhere, link to those that were not generated here.
 PERL_LINK_FILES=cd $(srcdir) && \
-ls Makefile.PL MANIFEST *_wrap.c lib/RDF/Redland/*.pm t/*.t 2>/dev/null
+ls Makefile.PL MANIFEST README *.i *_wrap.c lib/RDF/Redland/*.pm t/*.t 2>/dev/null
 
 $(PERL_MAKEFILE): $(srcdir)/Makefile.PL lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 	@if test "$(srcdir)" != .; then \
@@ -87,7 +87,7 @@ $(PERL_MAKEFILE): $(srcdir)/Makefile.PL lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
 	    test -r $$file || $(LN_S) $(abs_srcdir)/$$file $$file; \
 	  done; \
 	fi
-	VERSION=$(VERSION) LDFLAGS="$(AM_LDFLAGS)" CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" SWIG="@REDLAND_SWIG_DEPS@" $(PERL) Makefile.PL $(PERL_MAKEMAKER_ARGS)
+	REDLAND_PERL_VERSION=$(VERSION) REDLAND_PERL_LDFLAGS="$(AM_LDFLAGS)" REDLAND_PERL_CFLAGS="$(AM_CPPFLAGS) $(SWIG_OPTS) $(CPPFLAGS) $(AM_STANDARD_CFLAGS)" REDLAND_PERL_SWIG="@REDLAND_SWIG_DEPS@" $(PERL) Makefile.PL MAKEFILE=$(PERL_MAKEFILE) $(PERL_MAKEMAKER_ARGS)
 
 # MakeMaker adds the files listed in the .packlist under SITEARCHEXP to
 # the one it installs.  Use the .packlist in the install directory so
@@ -116,10 +116,44 @@ build-perl-stamp: @REDLAND_SWIG_DEPS@ $(SWIG_OUTPUTS)
 
 check-local: build-perl-stamp test-perl
 
+# Make the package of only the Perl interface that is for CPAN, from the
+# files in MANIFEST and these.  Like a release it has the generated C code,
+# which needs a Redland library that is as new as the one it was made with.
+CPAN_DIR=cpan-dist
+CPAN_TOP_FILES=COPYING COPYING.LIB LICENSE-2.0.txt LICENSE.txt NEWS NOTICE
+
+cpan-dist: $(SWIG_OUTPUTS) lib/RDF/Redland.pm
+	cd $(top_builddir) && $(MAKE) $(AM_MAKEFLAGS) LICENSE.txt NEWS
+	rm -rf $(CPAN_DIR)
+	mkdir $(CPAN_DIR)
+	set -e; \
+	for file in `sed -e 's/[ 	].*//' $(srcdir)/MANIFEST` $(CPAN_TOP_FILES); do \
+	  for dir in . $(srcdir) $(top_builddir) $(top_srcdir) none; do \
+	    if test -f $$dir/$$file; then break; fi; \
+	  done; \
+	  if test $$dir = none; then \
+	    echo "Cannot find $$file for the CPAN package" 1>&2; exit 1; \
+	  fi; \
+	  $(MKDIR_P) $(CPAN_DIR)/`dirname $$file`; \
+	  cp $$dir/$$file $(CPAN_DIR)/$$file; \
+	  chmod u+w $(CPAN_DIR)/$$file; \
+	done; \
+	for file in $(CPAN_TOP_FILES); do \
+	  echo $$file >> $(CPAN_DIR)/MANIFEST; \
+	done
+	sed -e "s/^my .min_redland_version=.*/my \$$min_redland_version='@REDLAND_VERSION@';/" \
+	  $(srcdir)/Makefile.PL > $(CPAN_DIR)/Makefile.PL
+	cd $(CPAN_DIR) && $(PERL) Makefile.PL && $(MAKE) disttest && $(MAKE) dist
+	mv $(CPAN_DIR)/Redland-*.tar.gz .
+	rm -rf $(CPAN_DIR)
+	@echo "Made the CPAN package `ls Redland-*.tar.gz`"
+
+.PHONY: cpan-dist
+
 # Perl make clean leaves the old makefile around
 clean-local:
 	rm -rf blib $(PERL_MAKEFILE) $(PERL_MAKEFILE).old build-perl-stamp \
-	  MYMETA.json MYMETA.yml
+	  MYMETA.json MYMETA.yml $(CPAN_DIR) Redland-*.tar.gz
 	@if test "$(srcdir)" != .; then \
 	  for file in `$(PERL_LINK_FILES)`; do \
 	    if test -h $$file; then rm -f $$file; fi; \

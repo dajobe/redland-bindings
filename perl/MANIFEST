@@ -1,29 +1,42 @@
-README.txt			Perl API information
-MANIFEST			This file
-Makefile.PL			The Makefile generator (via MakeMaker)
-CORE_wrap.c			Generated SWIG C file
-lib/RDF/Redland/CORE.pm		Generated SWIG perl interface to librdf
-lib/RDF/Redland.pm		RDF::Redland Module
-lib/RDF/Redland/Iterator.pm	RDF::Redland::Iterator Module
-lib/RDF/Redland/Model.pm	RDF::Redland::Model Module
-lib/RDF/Redland/Node.pm		RDF::Redland::Node Module
-lib/RDF/Redland/Parser.pm	RDF::Redland::Parser Module
-lib/RDF/Redland/RSS.pm		RDF::Redland::RSS Module
-lib/RDF/Redland/Serializer.pm	RDF::Redland::Serializer Module
-lib/RDF/Redland/Statement.pm	RDF::Redland::Statement Module
-lib/RDF/Redland/Storage.pm	RDF::Redland::Storage Module
-lib/RDF/Redland/Stream.pm	RDF::Redland::Stream Module
-lib/RDF/Redland/URI.pm		RDF::Redland::URI Module
-lib/RDF.pm			RDF Module (OLD API)
-lib/RDF/Iterator.pm		RDF::Iterator Module (OLD API)
-lib/RDF/Model.pm		RDF::Model Module (OLD API)
-lib/RDF/Node.pm			RDF::Node Module (OLD API)
-lib/RDF/Parser.pm		RDF::Parser Module (OLD API)
-lib/RDF/RSS.pm			RDF::RSS Module (OLD API)
-lib/RDF/Statement.pm		RDF::Statement Module (OLD API)
-lib/RDF/Storage.pm		RDF::Storage Module (OLD API)
-lib/RDF/Stream.pm		RDF::Stream Module (OLD API)
-lib/RDF/URI.pm			RDF::URI Module (OLD API)
-test.pl				Test suite
-rss-dump.pl			RSS 1.0 test program
-example.pl			Example program
+README                                  Installation information
+MANIFEST                                This file
+Makefile.PL                             The Makefile generator (via MakeMaker)
+CORE_wrap.c                             Generated SWIG C file
+redland-decl.i                          Source that CORE_wrap.c includes
+redland-post.i                          Source that CORE_wrap.c includes
+redland-pre.i                           Source that CORE_wrap.c includes
+redland-types.i                         Source that CORE_wrap.c includes
+lib/RDF/Redland/CORE.pm                 Generated SWIG perl interface to librdf
+lib/RDF/Redland.pm                      RDF::Redland Module
+lib/RDF/Redland/BlankNode.pm            RDF::Redland::BlankNode Module
+lib/RDF/Redland/Iterator.pm             RDF::Redland::Iterator Module
+lib/RDF/Redland/LiteralNode.pm          RDF::Redland::LiteralNode Module
+lib/RDF/Redland/Model.pm                RDF::Redland::Model Module
+lib/RDF/Redland/Node.pm                 RDF::Redland::Node Module
+lib/RDF/Redland/Parser.pm               RDF::Redland::Parser Module
+lib/RDF/Redland/Query.pm                RDF::Redland::Query Module
+lib/RDF/Redland/QueryResults.pm         RDF::Redland::QueryResults Module
+lib/RDF/Redland/RSS.pm                  RDF::Redland::RSS Module
+lib/RDF/Redland/Serializer.pm           RDF::Redland::Serializer Module
+lib/RDF/Redland/Statement.pm            RDF::Redland::Statement Module
+lib/RDF/Redland/Storage.pm              RDF::Redland::Storage Module
+lib/RDF/Redland/Stream.pm               RDF::Redland::Stream Module
+lib/RDF/Redland/URI.pm                  RDF::Redland::URI Module
+lib/RDF/Redland/URINode.pm              RDF::Redland::URINode Module
+lib/RDF/Redland/XMLLiteralNode.pm       RDF::Redland::XMLLiteralNode Module
+t/test1.t                               Test
+t/test2.t                               Test
+t/test3.t                               Test
+t/test4.t                               Test
+t/test5.t                               Test
+t/test6.t                               Test
+t/test7.t                               Test
+t/test8.t                               Test
+t/test9.t                               Test
+t/test10.t                              Test
+t/test11.t                              Test
+t/test12.t                              Test
+t/test13.t                              Test
+t/test14.t                              Test
+t/test16.t                              Test
+t/test17.t                              Test

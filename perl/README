@@ -1,0 +1,56 @@
+RDF::Redland - Perl interface to the Redland RDF library
+========================================================
+
+These modules use the Redland librdf library to store, query, parse and
+write RDF (Resource Description Framework) data.
+
+The library is not part of this package.  Install it with its development
+files first, in version 1.0.17 or newer.  Most systems have it as a package:
+
+  Debian, Ubuntu     librdf0-dev
+  Fedora             redland-devel
+  MacPorts           redland
+
+or build it from the sources at https://librdf.org/
+
+The modules are compiled, so a C compiler and pkg-config are needed too.
+SWIG is not needed.
+
+
+Installing
+----------
+
+  perl Makefile.PL
+  make
+  make test
+  make install
+
+If Makefile.PL does not find the library, set PKG_CONFIG_PATH to the
+directory that has its redland.pc file.
+
+
+Documentation
+-------------
+
+See the RDF::Redland manual page, or
+https://librdf.org/bindings/docs/perl.html
+
+
+Versions
+--------
+
+The version of these modules is that of the Redland language bindings as
+one number, so 1.001702 is Redland language bindings 1.0.17.2.  Those have
+the interfaces for the other languages too.
+
+
+License
+-------
+
+This is free software.  You can use it under any one of these licenses:
+
+  1. GNU Lesser General Public License (LGPL) V2.1 or any newer version
+  2. GNU General Public License (GPL) V2 or any newer version
+  3. Apache License, V2.0 or any newer version
+
+See LICENSE.txt for the full terms.

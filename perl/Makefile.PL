@@ -20,50 +20,61 @@
 # 
 # 
 
+use strict;
 use ExtUtils::MakeMaker;
+
+# This is used in two ways:
+#
+# 1. By the Makefile in this directory, when building all of the Redland
+#    language bindings.  That sets the REDLAND_PERL_ variables below.
+#
+# 2. By itself, in the package for CPAN that 'make cpan-dist' makes.
+
+# The oldest version of the Redland library that the generated C code can
+# be compiled with.  'make cpan-dist' sets this in the package.
+my $min_redland_version='1.0.15';
 
 my $pkg_config=$ENV{PKG_CONFIG} || 'pkg-config';
 
 my $redland_config = "$pkg_config redland";
 
-die "Cannot find Redland via $pkg_config\n"
-  unless !`$redland_config --exists 2>/dev/null`;
-
-$CORE_PACKAGE="CORE";
-
-my $version=$ENV{VERSION};
-if(!defined $version) {
-  $version=`$redland_config --modversion`;
-  chomp $version;
-  die "Cannot find Redland version via $redland_config\n"
-    unless $version;
+# CPAN testers need this to exit with success and no Makefile when
+# something other than a perl module is missing
+if(system("$redland_config --atleast-version=$min_redland_version") != 0) {
+  warn <<"EOT";
+The Redland RDF library version $min_redland_version or newer was not found with '$redland_config'.
+Install it with its development files, such as the package librdf0-dev or
+redland-devel, or from https://librdf.org/
+If it is installed, set PKG_CONFIG_PATH to the directory with redland.pc
+EOT
+  exit 0;
 }
 
-my $redland_cflags=$ENV{CFLAGS};
+our $CORE_PACKAGE="CORE";
+
+my $redland_cflags=$ENV{REDLAND_PERL_CFLAGS};
 if(!defined $redland_cflags) {
   $redland_cflags = `$redland_config --cflags`;
   chomp $redland_cflags;
+  # The generated C code includes these files
+  $redland_cflags .= " -I. -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I -DREDLAND_TYPES_I";
 }
 
-my $redland_ldflags=$ENV{LDFLAGS};
+my $redland_ldflags=$ENV{REDLAND_PERL_LDFLAGS};
 if(!defined $redland_ldflags) {
   $redland_ldflags = `$redland_config --libs`;
   chomp $redland_ldflags;
 }
 
-my $swig=$ENV{SWIG};
-if(!defined $swig) {
-  $swig=`$redland_config --variable=swig`;
-  chomp $swig;
-  die "cannot find redland SWIG file via $redland_config\n"
-    unless $swig;
-}
+my @version=defined $ENV{REDLAND_PERL_VERSION} ?
+  ('VERSION'      => $ENV{REDLAND_PERL_VERSION}) :
+  ('VERSION_FROM' => 'lib/RDF/Redland.pm');
 
-
-my $objects="${CORE_PACKAGE}_wrap.o $redland_libs";
-
+# Only set when the C code has to be generated again for a newer library
+my $swig=$ENV{REDLAND_PERL_SWIG};
 
 sub MY::postamble {
+  return '' if !$swig;
   return <<"EOT";
 ${CORE_PACKAGE}_wrap.c: $swig
 	\$(MAKE) ${CORE_PACKAGE}_wrap.c
@@ -102,11 +113,15 @@ WriteMakefile(
     'NAME'	=> "RDF::Redland",
     'AUTHOR'    => 'Dave Beckett <dave@dajobe.org>',
     'ABSTRACT'  => "Redland RDF library",
-    'VERSION'   => $version,
+    @version,
     'MIN_PERL_VERSION' => '5.007003',
+    'LICENSE'   => 'lgpl_2_1',
+    'CONFIGURE_REQUIRES' => { 'ExtUtils::MakeMaker' => '6.64' },
+    'TEST_REQUIRES' => { 'File::Temp' => 0 },
+    'PREREQ_PM' => { 'Encode' => 0 },
 
     'DEFINE'    => "-DHAVE_CONFIG_H $redland_cflags",
-    'OBJECT'    => "$objects",
+    'OBJECT'    => "${CORE_PACKAGE}_wrap.o",
     'dynamic_lib' => {'OTHERLDFLAGS' => "$redland_ldflags"},
 
     'PM' => { map { ("lib/RDF/$_", "\$(INST_LIBDIR)/$_") }
@@ -132,7 +147,25 @@ Redland/XMLLiteralNode.pm
       },
 
 
-    'MAKEFILE'  => 'Makefile.perl',
     'clean'     => { FILES => "test*.db" },
-    'realclean' => { FILES => "${CORE_PACKAGE}_wrap.c ${CORE_PACKAGE}_wrap.o lib/RDF/Redland/CORE.pm" },
+    # Only the full build can generate these files again
+    (defined $ENV{REDLAND_PERL_VERSION} ?
+      ('realclean' => { FILES => "${CORE_PACKAGE}_wrap.c lib/RDF/Redland/CORE.pm" }) : ()),
+
+    # The other licenses in the comment at the top are added to LICENSE
+    'META_MERGE' => {
+      'meta-spec' => { version => 2 },
+      'license' => [ qw(gpl_2 apache_2_0) ],
+      'resources' => {
+        'homepage' => 'https://librdf.org/',
+        'bugtracker' => {
+          'web' => 'https://github.com/dajobe/redland-bindings/issues',
+        },
+        'repository' => {
+          'type' => 'git',
+          'url' => 'https://github.com/dajobe/redland-bindings.git',
+          'web' => 'https://github.com/dajobe/redland-bindings',
+        },
+      },
+    },
 );

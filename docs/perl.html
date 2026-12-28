@@ -31,6 +31,38 @@ sudo make install):</p>
   root# make install
 </pre>
 
+<h3>Installing from CPAN</h3>
+
+<p>The Perl interface is also packaged by itself for
+<a href="https://metacpan.org/dist/Redland">CPAN</a>.  That package uses
+the Redland library that is installed on the system, which has to be
+there first with its development files.  SWIG is not needed.  Install it
+with a CPAN client or by hand with:</p>
+
+<pre>
+  perl Makefile.PL
+  make
+  make test
+  make install
+</pre>
+
+<p>The version of the Perl modules is the version of the language
+bindings as one number: version 1.0.17.2 is 1.001702.</p>
+
+<p>To make the package, configure with <tt>--with-perl</tt> and do:</p>
+
+<pre>
+  cd perl
+  make cpan-dist
+</pre>
+
+<p>This makes <tt>Redland-</tt><em>VERSION</em><tt>.tar.gz</tt> after
+building and testing it.  The package needs a Redland library that is at
+least as new as the one that it was made with.</p>
+
+
+<h3>Versions of Perl</h3>
+
 <p>The Redland Perl interface is mature has been tested with the
 following versions (5.6.0 is the likely minimum; 5.005 is too
 old).</p>
