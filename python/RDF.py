@@ -792,7 +792,8 @@ Create a model using an in-memory storage.
   def __len__(self):
     s = self.size()
     if s < 0:
-      raise RedlandError("Attempt to get size when using non-countable storage.")
+      # list() and sorted() ignore only this type of exception
+      raise TypeError("Attempt to get size when using non-countable storage.")
     return s
 
   def size(self):
@@ -2186,10 +2187,6 @@ class QueryResults(_Wrapper):
 
   def __iter__(self):
     return self
-
-  def __len__(self):
-    """Returns an exception since len() of an iterable is undefined."""
-    raise ValueError("Cannot take the length of iterable query results")
 
   # Iterator method
   def __next__(self):

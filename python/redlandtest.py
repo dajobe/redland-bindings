@@ -220,6 +220,16 @@ class RedlandStreamsCase(unittest.TestCase):
             count += 1
         self.assertTrue(count == 3, "Should have found_stmts 3 statements")
 
+    def testModelNotCountable(self):
+        class NotCountable(Model):
+            def size(self):
+                return -1
+        model = NotCountable(self.storage)
+        self.parser.parse_into_model(model, "file:../data/dc.rdf")
+        self.assertRaises(TypeError, len, model)
+        self.assertEqual(len(list(model)), 3)
+        self.assertEqual(len(sorted(model, key=str)), 3)
+
     def testContains(self):
         self.parser.parse_into_model(self.model,"file:../data/dc.rdf")
         statement = Statement(
@@ -409,6 +419,17 @@ class RasqalQueryTestCase (unittest.TestCase):
         q = SPARQLQuery("CONSTRUCT {?x ?y ?z} WHERE {?x ?y ?z}")
         results = q.execute(self.model)
         results = self.model.run_as_statements(q)
+        self.assertEqual(len(list(results)), 3)
+
+    def testQueryResultsAsSequence(self):
+        q = SPARQLQuery("SELECT ?x ?y ?z WHERE {?x ?y ?z}")
+        self.assertEqual(len(list(q.execute(self.model))), 3)
+        self.assertEqual(len(sorted(q.execute(self.model),
+                                    key=lambda row: str(row["y"]))), 3)
+        results = q.execute(self.model)
+        # The number of results is not known until they have all been read
+        self.assertRaises(TypeError, len, results)
+        self.assertTrue(results)
         self.assertEqual(len(list(results)), 3)
 
     def testSPARQLQueryTriplesToString(self):
