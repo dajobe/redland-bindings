@@ -208,11 +208,19 @@ or I<DATATYPE> can either or both be set to undef.
 
 sub add_typed_literal_statement ($$$$$;$$) {
   my($self,$subject,$predicate,$string,$xml_language,$datatype)=@_;
-  $subject=&RDF::Redland::CORE::librdf_new_node_from_node($subject->{NODE});
-  $predicate=&RDF::Redland::CORE::librdf_new_node_from_node($predicate->{NODE});
+  return 1 if !defined $string;
   $xml_language ||= "";
   my $uri=$datatype ? $datatype->{URI} : undef;
-  return &RDF::Redland::CORE::librdf_model_add_typed_literal_statement($self->{MODEL},$subject,$predicate,$string,$xml_language,$uri);
+  my $object=&RDF::Redland::CORE::librdf_new_node_from_typed_literal($RDF::Redland::World->{WORLD},$string,$xml_language,$uri);
+  return 1 if !$object;
+
+  # librdf_model_add_typed_literal_statement takes over the nodes given to
+  # it but does not free them on all errors, so make the statement here
+  my $statement=RDF::Redland::Statement->new;
+  $statement->subject($subject);
+  $statement->predicate($predicate);
+  $statement->object(RDF::Redland::Node->_new_from_object($object,1));
+  return $self->add_statement($statement);
 }
 
 =item add_statement STATEMENT [CONTEXT] | NODE NODE NODE [CONTEXT]
