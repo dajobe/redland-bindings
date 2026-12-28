@@ -14,8 +14,30 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import RDF
+import Redland
 from RDF import *
 
+def have_hash_type(name):
+    """Test if librdf has a type of hash, without opening any files"""
+    hash = Redland.librdf_new_hash(RDF._world._world, name)
+    if hash is None:
+        return False
+    Redland.librdf_free_hash(hash)
+    return True
+
+# librdf always has memory hashes, so without them this test does not work
+# and nothing should be skipped
+needs_bdb = unittest.skipIf(have_hash_type("memory") and
+                            not have_hash_type("bdb"),
+                            "librdf has no Berkeley DB storage")
+
+class RedlandHashTypeCase (unittest.TestCase):
+    def testHashTypes (self):
+        self.assertTrue(have_hash_type("memory"))
+        self.assertFalse(have_hash_type("no-such-type"))
+
+@needs_bdb
 class RedlandModelCase (unittest.TestCase):
     def setUp (self):
         self.storage_no_context = Storage (storage_name="hashes",
@@ -352,6 +374,7 @@ class RedlandStreamsCase(unittest.TestCase):
                 handler=handler))
         self.assertTrue(len(errors) >= 3)
 
+@needs_bdb
 class RedlandModelGeneral (unittest.TestCase):
     def setUp (self):
         self.storage = HashStorage("test", options="hash-type='bdb'")
