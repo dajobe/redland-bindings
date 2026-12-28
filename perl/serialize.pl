@@ -66,7 +66,7 @@ $base_uri=$ARGV[1] if @ARGV ==2;
 
 
 my $storage=new RDF::Redland::Storage("hashes", "serialize", 
-				      "new='yes',hash-type='bdb',dir='.'");
+				      "new='yes',hash-type='memory'");
 die "$0: Failed to create RDF::Redland::Storage\n" unless $storage;
 
 my $model=new RDF::Redland::Model($storage, "");
@@ -111,7 +111,7 @@ my $state={
   ns_count => 0,  # for generating ns0:, ns1: etc.
   feature_prefer_ID_to_about => "false", # prefer rdf:ID or rdf:about ?
   feature_indenting_size => 2,
-  feature_content_encoding => "utf8",
+  feature_content_encoding => "UTF-8",
   feature_prefer_default_ns_rdf => "false",
   depth => 0,                            # depth of output XML elements
 
@@ -142,6 +142,7 @@ while(!$stream->end) {
   my($max_uri,$name)=predicate_split($statement->predicate);
   if(!$name) {
     warn "$0: Statenent with predicate URI $max_uri cannot be serialized\n";
+    $stream->next;
     next;
   }
 
@@ -425,7 +426,7 @@ sub dump_nodes ($@) {
 
     indent($state);
     for my $type (@{$state->{node_types}->{$subject_key}}) {
-      format_statement($state, $RDF_type_predicate, $type);
+      format_statement($state, $RDF_type_predicate, $type->object);
     }
     for my $statement (@{$state->{nodes}->{$subject_key}}) {
       format_statement($state, $statement->predicate, $statement->object);
@@ -454,6 +455,7 @@ my(@other_nodes)=grep(!exists $state->{node_types}->{$_},
 
 my(@order)=(@nodes_with_types, @other_nodes);
 
+binmode(STDOUT, ':utf8');
 print qq{<?xml version='1.0' encoding='}; #'
 print $state->{feature_content_encoding}, "'?>\n"; #'
 
