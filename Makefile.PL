@@ -85,7 +85,7 @@ my $prefix = $Config{prefix};
 
 my $cc = $Config{cc};
 my $ccarg = "";
-if ($args =~ m|CC=(\S+)|) {
+if ("@ARGV" =~ m|CC=(\S+)|) {
   $cc = $1;
   $ccarg = "CC=$1 ";
 }
