@@ -18,7 +18,21 @@
   }
 %}
 
-%typemap(out) librdf_node*, librdf_stream*, librdf_iterator* %{
+%typemap(out) librdf_node*, librdf_iterator* %{
+  if(!$1) {
+    ZVAL_NULL(return_value);
+  } else {
+    SWIG_SetPointerZval(return_value, (void *)$1, $1_descriptor, $owner);
+  }
+%}
+
+/* Parsing can log an error and also return a stream.  The script does not get
+ * the result of a function that throws an exception, so could not free it. */
+%typemap(out) librdf_stream* %{
+  if($1 && $owner && EG(exception)) {
+    librdf_free_stream($1);
+    $1=NULL;
+  }
   if(!$1) {
     ZVAL_NULL(return_value);
   } else {
@@ -39,13 +53,15 @@
   librdf_php_free_last_log();
 }
 
-#if PHP_MAJOR_VERSION >= 5
+/* Throw an exception after any function that logs an error.  This must not be
+ * inside an #if that tests the PHP version, since SWIG does not know it.  The
+ * error is cleared first in case one was logged outside of a function called
+ * from PHP. */
 %exception {
+  librdf_php_clear_error();
   $action
-  if(librdf_php_log_message)
-    librdf_php_check_exception();
+  librdf_php_check_exception();
 }
-#endif
 
 /* The length of a counted string is given separately from the string so
  * check that it does not go past the end of the string.  A PHP null has

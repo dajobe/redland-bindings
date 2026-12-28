@@ -97,6 +97,12 @@ static int librdf_php_log_level=0;
 static int librdf_php_log_code=0;
 static char* librdf_php_log_message=NULL;
 
+/* The first error logged by the function being called, which is thrown as an
+ * exception when it returns.  This is separate from the last message above,
+ * which stays available after the exception. */
+static int librdf_php_error_code=0;
+static char* librdf_php_error_message=NULL;
+
 static zend_class_entry* redland_exception_ptr=NULL;
 
 static int
@@ -127,6 +133,15 @@ librdf_php_free_last_log(void)
   librdf_php_log_message=NULL;
 }
 
+static void
+librdf_php_clear_error(void)
+{
+  librdf_php_error_code=0;
+  if(librdf_php_error_message)
+    free(librdf_php_error_message);
+  librdf_php_error_message=NULL;
+}
+
 static int
 librdf_php_logger_handler(void *user_data, librdf_log_message *log_msg)
 {
@@ -136,26 +151,29 @@ librdf_php_logger_handler(void *user_data, librdf_log_message *log_msg)
   librdf_php_log_level=log_msg->level;
   librdf_php_log_code=log_msg->code;
   librdf_php_log_message=strdup(log_msg->message);
+
+  /* Warnings are not thrown since functions that log them can succeed, such
+   * as running a query with a variable that is not used */
+  if(log_msg->level >= LIBRDF_LOG_ERROR && !librdf_php_error_message) {
+    librdf_php_error_code=log_msg->code;
+    librdf_php_error_message=strdup(log_msg->message);
+  }
   
   return 1;
 }
 
 
-void
+static void
 librdf_php_check_exception(void)
 {
-  if(!librdf_php_log_message)
+  if(!librdf_php_error_message)
     return;
-  
-#if PHP_MAJOR_VERSION >= 5
-  if(librdf_php_log_level >= LIBRDF_LOG_WARN)
-    zend_throw_exception(redland_exception_ptr,
-                         librdf_php_log_message,
-                         librdf_php_log_code);
-#endif
-  
-  librdf_php_log_code=0;
-  librdf_php_log_message=NULL;
+
+  /* This copies the message */
+  zend_throw_exception(redland_exception_ptr,
+                       librdf_php_error_message,
+                       librdf_php_error_code);
+  librdf_php_clear_error();
 }
 
 

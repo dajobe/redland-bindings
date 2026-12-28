@@ -253,6 +253,101 @@ librdf_free_parser($parser);
 librdf_free_uri($uri);
 
 
+/* An error is an exception with the message that librdf logged */
+function check_redland_exception($what, $expected, $function, ...$args) {
+  $exception=null;
+  try {
+    $function(...$args);
+  } catch (Throwable $e) {
+    $exception=$e;
+  }
+  check($exception instanceof RedlandException, "$what: throws RedlandException");
+  check($exception !== null &&
+        strpos($exception->getMessage(), $expected) !== false,
+        "$what: exception message");
+}
+
+check_redland_exception('logged error', 'test error message number 1.',
+                        'librdf_internal_test_error', $world);
+check(librdf_php_last_log_message() === 'test error message number 1.',
+      'last message is kept after an exception');
+check(librdf_php_last_log_level() === 4, 'last level is kept after an exception');
+check(librdf_parser_check_name($world,'rdfxml') !== 0,
+      'the call after an exception does not throw');
+check_redland_exception('unknown parser', "parser 'nosuchparser' not found",
+                        'librdf_new_parser', $world, 'nosuchparser', null, null);
+check_redland_exception('unknown storage', "storage 'nosuchstorage' not found",
+                        'librdf_new_storage', $world, 'nosuchstorage', 'x', '');
+
+$uri=librdf_new_uri($world,'http://example.org/');
+$bad_storage=librdf_new_storage($world,'memory','bad','');
+$bad_model=librdf_new_model($world,$bad_storage,'');
+$parser=librdf_new_parser($world,'rdfxml',null,null);
+check_redland_exception('malformed RDF/XML', 'XML parser error',
+                        'librdf_parser_parse_string_into_model',
+                        $parser, '<broken', $uri, $bad_model);
+librdf_free_parser($parser);
+
+/* The exception is for the first error and the last message is the last one */
+$parser=librdf_new_parser($world,'ntriples',null,null);
+check_redland_exception('two syntax errors', "'j'",
+                        'librdf_parser_parse_string_into_model',
+                        $parser, "junk\nKunk\n", $uri, $bad_model);
+check(strpos(librdf_php_last_log_message(), "'K'") !== false,
+      'last message is the second syntax error');
+check_redland_exception('syntax error before a statement', "'j'",
+                        'librdf_parser_parse_string_into_model',
+                        $parser, "junk\n".$content, $uri, $bad_model);
+check(librdf_model_size($bad_model) === 1,
+      'statement after a syntax error is in the model');
+check_redland_exception('stream with a syntax error', "'j'",
+                        'librdf_parser_parse_string_as_stream', $parser,
+                        $content."junk\n", $uri);
+
+/* A warning is not an exception */
+check(librdf_internal_test_warning($world) === null, 'warning does not throw');
+check(librdf_php_last_log_message() === 'test warning message number 2.',
+      'warning is the last message');
+check(librdf_php_last_log_level() === 3, 'warning is the last level');
+$bad_query=librdf_new_query($world,'sparql',null,'SELECT ?a WHERE { ?a ?b ?c }',null);
+$results=librdf_model_query_execute($model,$bad_query);
+check($results !== null,
+      'query with an unused variable gives results');
+check(strpos(librdf_php_last_log_message(), 'unused') !== false,
+      'query with an unused variable logs a warning');
+librdf_free_query_results($results);
+librdf_free_query($bad_query);
+
+/* The message of an exception is not leaked */
+function max_memory_kbytes() {
+  $kbytes=getrusage()['ru_maxrss'];
+  return PHP_OS_FAMILY === 'Darwin' ? $kbytes / 1024 : $kbytes;
+}
+
+function check_no_leak($what, $function, ...$args) {
+  $throws=0;
+  $before=max_memory_kbytes();
+  for ($i=0; $i < 200; $i++) {
+    try {
+      $function(...$args);
+    } catch (RedlandException $e) {
+      $throws++;
+    }
+    unset($e);
+  }
+  check($throws === 200, "$what: always throws");
+  check(max_memory_kbytes() - $before < 20 * 1024, "$what: does not leak");
+}
+
+$long=str_repeat('x', 200000);
+check_no_leak('long message', 'librdf_new_parser', $world, $long, null, null);
+
+librdf_free_parser($parser);
+librdf_free_model($bad_model);
+librdf_free_storage($bad_storage);
+librdf_free_uri($uri);
+
+
 $query = librdf_new_query($world, 'sparql', null, "PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c ?d WHERE { ?a dc:title ?c . OPTIONAL { ?a dc:related ?d } }", null);
 print "Querying for dc:titles:\n";
 $results=librdf_model_query_execute($model, $query);
@@ -341,17 +436,18 @@ $uri=librdf_new_uri($world,'http://example.org/');
 $storage=librdf_new_storage($world,'memory','bad','');
 $model=librdf_new_model($world,$storage,'');
 librdf_php_free_last_log();
-librdf_parser_parse_string_into_model($parser,"junk\n",$uri,$model);
-check(librdf_php_last_log_message() !== null, 'syntax error is logged');
+check_redland_exception('syntax error with a location', "'j'",
+                        'librdf_parser_parse_string_into_model',
+                        $parser, "junk\n", $uri, $model);
 librdf_free_model($model);
 librdf_free_storage($storage);
 librdf_free_uri($uri);
 librdf_free_parser($parser);
 librdf_php_world_finish();
 
-librdf_internal_test_error($other_world);
-check(librdf_php_last_log_message() === 'test error message number 1.',
-      'message logged after the first world is freed');
+check_redland_exception('error in another world',
+                        'test error message number 1.',
+                        'librdf_internal_test_error', $other_world);
 librdf_free_world($other_world);
 
 

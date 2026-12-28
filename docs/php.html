@@ -43,6 +43,38 @@ librdf_<em>class</em>_<em>method</em> - the same names as in the
 underlying C API.  The object references
 become PHP variables.</p>
 
+<h2>Errors and warnings</h2>
+
+<p>When librdf logs an error during a call to a function, the function
+throws a <tt>RedlandException</tt>, a subclass of the PHP
+<tt>Exception</tt> class, instead of returning its result.  The message
+is that of the first error logged during the call.  For example:</p>
+
+<pre>
+  try {
+    $parser=librdf_new_parser($world, "nosuchparser", null, null);
+  } catch (RedlandException $e) {
+    print $e-&gt;getMessage()."\n";
+  }
+</pre>
+
+<p>The exception is thrown after the librdf function has finished, so any
+changes it made remain.  For example, a parser that carries on after a
+syntax error adds the other statements to the model.</p>
+
+<p>Warnings, such as for a variable that is not used in a query, are not
+thrown.  The last message of any kind is available from the functions
+<tt>librdf_php_last_log_message()</tt>,
+<tt>librdf_php_last_log_level()</tt> and
+<tt>librdf_php_last_log_code()</tt>, including after an exception, until
+another message replaces it or <tt>librdf_php_free_last_log()</tt> is
+called.  The level is 3 for a warning, 4 for an error and 5 for a fatal
+error.</p>
+
+<p>A world made with <tt>librdf_new_world()</tt> does this only after
+<tt>librdf_php_world_set_logger($world)</tt> is called for it.</p>
+
+
 <h2>Testing the Redland PHP interface</h2>
 
 <p>There is not yet an example program to exercise the PHP interface.</p>
