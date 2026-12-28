@@ -101,7 +101,11 @@ sub hold_objects ($$) {
   my $construct=RDF::Redland::Query->new('CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }');
   my $graph=$construct->execute($model);
 
-  my @objects=($storage, $model, $uri, $node, $literal, $statement,
+  # A second model on the storage, which is closed once for both of them
+  my $other=RDF::Redland::Model->new($storage, '');
+
+  my @objects=($storage, $model, $other, $other->as_stream,
+    $uri, $node, $literal, $statement,
     $parser, $query, $construct, $graph, $graph->as_stream,
     $parser->parse_string_as_stream("<http://example.org/a> <http://example.org/b> \"c\" .\n", $uri),
     $model->as_stream, $model->targets_iterator($node, $node),

@@ -70,39 +70,57 @@ the first form as I<OPTIONS_STRING>.  The options take the form
 key1='value1',key2='value2'.  The quotes are required.   In the
 second case I<OPTIONS_HASH> is a reference to a Perl hash of options.
 
+Several models can be created on one I<STORAGE>.  They share the same
+statements, which are kept for as long as the storage object or any
+of its models exists.  The storage is closed after that, so use the
+sync method to save a persistent storage sooner.  The options of the
+first model created on a storage apply to all of them.
+
 =cut
+
+# A librdf storage is opened when a librdf model is made on it and closed
+# when that is freed.  librdf does not count these, so a second model
+# reopens the storage and the first one freed closes it for both, and
+# closing loses what a memory storage holds.  So all the model objects of
+# a storage object share one librdf model, made by calling CREATE for the
+# first of them.  It is freed with the storage.
+sub _new_on_storage ($$$) {
+  my($class,$storage,$create)=@_;
+
+  if(!$storage->{MODEL_HANDLE}) {
+    my $model=$create->();
+    return undef if !$model;
+    $storage->{MODEL}=$model;
+    $storage->{MODEL_HANDLE}=&RDF::Redland::_new_handle($model,\&RDF::Redland::CORE::librdf_free_model,$storage);
+  }
+
+  # keep a reference to storage so model is always destroyed before storage
+  my $self={ MODEL => $storage->{MODEL}, HANDLE => $storage->{MODEL_HANDLE},
+             STORAGE => $storage, SHARED => 1 };
+  bless ($self, $class);
+  return $self;
+}
 
 sub new ($$$) {
   my($proto,$storage,$options_string)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
 
   warn qq{RDF::Redland::Model->new(storage, "$options_string")\n} if $RDF::Redland::Debug;
-  
-  $self->{MODEL}=&RDF::Redland::CORE::librdf_new_model($RDF::Redland::World->{WORLD},$storage->{STORAGE},$options_string);
-  return undef if !$self->{MODEL};
-  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{MODEL},\&RDF::Redland::CORE::librdf_free_model);
 
-  # keep a reference to storage so model is always destroyed before storage
-  $self->{STORAGE}=$storage;
-  bless ($self, $class);
-  return $self;
+  return _new_on_storage($class, $storage, sub {
+    &RDF::Redland::CORE::librdf_new_model($RDF::Redland::World->{WORLD},$storage->{STORAGE},$options_string);
+  });
 }
 
 
 sub new_with_options ($$$) {
   my($proto,$storage,$options)=@_;
   my $class = ref($proto) || $proto;
-  my $self  = {};
-  my $options_hash=RDF::Redland::Hash->new_from_perl_hash($options);
-  $self->{MODEL}=&RDF::Redland::CORE::librdf_new_model_with_options($storage->{STORAGE},$options_hash->{HASH});
-  return undef if !$self->{MODEL};
-  $self->{HANDLE}=&RDF::Redland::_new_handle($self->{MODEL},\&RDF::Redland::CORE::librdf_free_model);
 
-  # keep a reference to storage so model is always destroyed before storage
-  $self->{STORAGE}=$storage;
-  bless ($self, $class);
-  return $self;
+  return _new_on_storage($class, $storage, sub {
+    my $options_hash=RDF::Redland::Hash->new_from_perl_hash($options);
+    &RDF::Redland::CORE::librdf_new_model_with_options($storage->{STORAGE},$options_hash->{HASH});
+  });
 }
 
 
@@ -134,7 +152,8 @@ sub new_from_model ($$) {
 sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::Model DESTROY $self" if $RDF::Redland::Debug;
-  &RDF::Redland::_free_handle($self->{HANDLE});
+  # The storage frees a librdf model that is shared by its models
+  &RDF::Redland::_free_handle($self->{HANDLE}) if !$self->{SHARED};
   warn "RDF::Redland::Model DESTROY done\n" if $RDF::Redland::Debug;
 }
 
