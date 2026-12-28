@@ -45,3 +45,10 @@
     librdf_php_check_exception();
 }
 #endif
+
+/* The length of a counted string is given separately from the string so
+ * check that it does not go past the end of the string */
+%typemap(check) (const char* buf, size_t length), (const char* string, size_t length) %{
+  if(Z_TYPE(args[$argnum-1]) == IS_STRING && $2 > Z_STRLEN(args[$argnum-1]))
+    SWIG_PHP_Error(E_ERROR, "Length in $symname is larger than the string");
+%}

@@ -103,6 +103,64 @@ check($caught, 'argument of the wrong type is rejected');
 librdf_free_node($node);
 
 
+/* A length may be shorter than its string but not longer */
+function check_length_rejected($what, $function, ...$args) {
+  $message='';
+  try {
+    $function(...$args);
+  } catch (Throwable $e) {
+    $message=$e->getMessage();
+  }
+  check(strpos($message, 'larger than the string') !== false,
+        "$what: length larger than the string is rejected");
+}
+
+function digest_of($string, $length) {
+  global $world;
+  $digest=librdf_new_digest($world,'MD5');
+  librdf_digest_init($digest);
+  librdf_digest_update($digest,$string,$length);
+  librdf_digest_final($digest);
+  return librdf_digest_to_string($digest);
+}
+
+$content="<http://example.org/s> <http://example.org/p> \"o\" .\n";
+$length=strlen($content);
+$uri=librdf_new_uri($world,'http://example.org/');
+$parser=librdf_new_parser($world,'ntriples',null,null);
+$counted_storage=librdf_new_storage($world,'memory','counted','');
+$counted_model=librdf_new_model($world,$counted_storage,'');
+
+check(digest_of('abc', 3) === md5('abc'), 'digest of a whole string');
+check(digest_of('abc', 2) === md5('ab'), 'digest of the start of a string');
+check(digest_of("a\0b", 3) === md5("a\0b"), 'digest of a string with a NUL');
+check(digest_of('', 0) === md5(''), 'digest of an empty string');
+$status=librdf_parser_parse_counted_string_into_model($parser,$content,$length,$uri,$counted_model);
+check($status === 0, 'parse counted string into model');
+check(librdf_model_size($counted_model) === 1, 'counted string has 1 statement');
+$stream=librdf_parser_parse_counted_string_as_stream($parser,$content.'junk',$length,$uri);
+check($stream !== null && !librdf_stream_end($stream),
+      'parse the start of a string as a stream');
+librdf_free_stream($stream);
+
+foreach (array(1, 5000) as $extra) {
+  check_length_rejected("digest update +$extra", 'digest_of', 'abc', 3 + $extra);
+  check_length_rejected("parse into model +$extra",
+                        'librdf_parser_parse_counted_string_into_model',
+                        $parser, $content, $length + $extra, $uri, $counted_model);
+  check_length_rejected("parse as stream +$extra",
+                        'librdf_parser_parse_counted_string_as_stream',
+                        $parser, $content, $length + $extra, $uri);
+}
+/* A negative length becomes a very large size_t */
+check_length_rejected('digest update -1', 'digest_of', 'abc', -1);
+
+librdf_free_model($counted_model);
+librdf_free_storage($counted_storage);
+librdf_free_parser($parser);
+librdf_free_uri($uri);
+
+
 $query = librdf_new_query($world, 'sparql', null, "PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?a ?c ?d WHERE { ?a dc:title ?c . OPTIONAL { ?a dc:related ?d } }", null);
 print "Querying for dc:titles:\n";
 $results=librdf_model_query_execute($model, $query);
