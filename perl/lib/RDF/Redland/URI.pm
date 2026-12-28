@@ -115,6 +115,9 @@ sub new_from_uri ($$) {
 }
 
 
+# internal constructor to build an object from a URI owned by another
+# librdf object, such as a node or a parser, that may be freed first.
+# It always makes a new Redland URI
 sub _new_from_object ($$) {
   my($proto,$object)=@_;
   my $class = ref($proto) || $proto;
@@ -122,8 +125,8 @@ sub _new_from_object ($$) {
 
   warn "RDF::Redland::URI->_new_from_object from object $object\n" if $RDF::Redland::Debug;
 
-  $self->{URI}=$object;
-  $self->{DONT_FREE_ME}=1;
+  $self->{URI}=&RDF::Redland::CORE::librdf_new_uri_from_uri($object);
+  return undef if !$self->{URI};
 
   bless ($self, $class);
   return $self;
@@ -139,9 +142,7 @@ sub DESTROY ($) {
   my $self=shift;
   warn "RDF::Redland::URI DESTROY\n" if $RDF::Redland::Debug;
   if(&RDF::Redland::_pointer_address($self->{URI})) {
-    if(!$self->{DONT_FREE_ME}) {
-      &RDF::Redland::CORE::librdf_free_uri($self->{URI});
-    }
+    &RDF::Redland::CORE::librdf_free_uri($self->{URI});
   }
 }
 
