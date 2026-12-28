@@ -377,6 +377,9 @@ AC_MSG_RESULT($with_perl $PERL_VERSION)
 if test $with_perl = yes && test "X$PERL_VERSION" = X; then
   AC_MSG_ERROR(Perl API enabled but no working Perl found - use --with-perl=PERL to set the command)
 fi
+dnl Version of the Perl modules as a number: 1.0.17.2 is 1.001702
+PERL_MODULE_VERSION=`echo "$PACKAGE_VERSION" | $AWK -F. '{printf("%d.%02d%02d%02d\n", $1, $2, $3, $4)};'`
+AC_SUBST(PERL_MODULE_VERSION)
 AC_SUBST(PERL_VERSION)
 AC_SUBST(PERLINSTALLSITEARCH)
 AC_SUBST(PERLMAN3DIR)

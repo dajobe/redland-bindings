@@ -90,7 +90,9 @@ package RDF::Redland;
 
 use vars qw($VERSION $Debug $World $Error_Sub $Warning_Sub);
 
-$VERSION= eval sprintf("%s.%02d_%02d_%02d", split(/\./, "@PACKAGE_VERSION@"));
+# 1.0.17.2 is 1.001702.  This is a constant because the tools that read it
+# from this file, such as those of CPAN and RPM, do not run perl code.
+$VERSION='@PERL_MODULE_VERSION@';
 
 $Debug=0;
 
