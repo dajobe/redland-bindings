@@ -1,1 +1,2 @@
-EXTRA_DIST=test1.t test2.t test3.t test4.t test5.t test6.t test7.t
+EXTRA_DIST=test1.t test2.t test3.t test4.t test5.t test6.t test7.t \
+	test8.t

@@ -94,7 +94,7 @@ sub new ($;$$$) {
     if(!ref($s) || ref($s) ne 'RDF::Redland::Statement') {
       die "RDF::Redland::Statement::new - Cannot copy a statement object not of class RDF::Redland::Statement\n";
     }
-    $self->{STATEMENT}=&RDF::Redland::CORE::librdf_new_statement_from_statement($RDF::Redland::World->{WORLD}, $s->{STATEMENT});
+    $self->{STATEMENT}=&RDF::Redland::CORE::librdf_new_statement_from_statement($s->{STATEMENT});
   } elsif (scalar(@args) == 0) {
     $self->{STATEMENT}=&RDF::Redland::CORE::librdf_new_statement($RDF::Redland::World->{WORLD});
   } else {
