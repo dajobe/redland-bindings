@@ -895,9 +895,14 @@ Create a model using an in-memory storage.
   context_remove_statements = remove_statements_with_context
 
   def contains_statement(self, statement):
-    """Return true if the Statement is in the Model"""
-    return Redland.librdf_model_contains_statement(self._model,
+    """Return true if the Statement is in the Model.  Any nodes with
+    value None of the statement match any Node in the Model."""
+    rc = Redland.librdf_model_contains_statement(self._model,
         statement._statement)
+    if rc > 0:
+      # librdf only looks for a complete statement
+      return not self.find_statements(statement).end()
+    return (rc != 0)
 
   def contains_statement_context(self, statement, context):
     """Return true if the Statement is in the Model with the specified

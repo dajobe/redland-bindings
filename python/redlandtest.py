@@ -234,6 +234,40 @@ class RedlandStreamsCase(unittest.TestCase):
         self.assertTrue(count == 1, "Should have found_stmts 1 statement") # test we can find it at all, for comparison
         self.assertTrue(statement in self.model, "Should have found a statement via __contains__")
 
+    def testContainsPartial(self):
+        s, p = Uri("http://s/"), Uri("http://p/")
+        for options in ("contexts='no'", "contexts='yes'"):
+            for storage in (MemoryStorage(options_string=options),
+                            HashStorage("h", options=options +
+                                        ",hash-type='memory'")):
+                model = Model(storage)
+                model.append(Statement(s, p, "o"))
+                for statement, expect in (
+                        (Statement(s, p, "o"), True),
+                        (Statement(s, p, "other"), False),
+                        (Statement(s, None, None), True),
+                        (Statement(None, p, None), True),
+                        (Statement(None, None, "o"), True),
+                        (Statement(None, p, "o"), True),
+                        (Statement(s, None, "o"), True),
+                        (Statement(s, p, None), True),
+                        (Statement(None, None, None), True),
+                        (Statement(p, None, None), False),
+                        (Statement(None, s, None), False),
+                        (Statement(None, None, "other"), False),
+                        (Statement(None, p, "other"), False),
+                        (Statement(s, None, "other"), False),
+                        (Statement(s, s, None), False),
+                        # not legal in RDF, so never in a model
+                        (Statement("literal", p, "o"), False)):
+                    self.assertEqual(statement in model, expect,
+                                     str(statement))
+                self.assertEqual(
+                    model.contains_statement(Statement(s, None, None)), True)
+                self.assertEqual(
+                    model.contains_statement(Statement(p, None, None)), False)
+        self.assertFalse(Statement(None, None, None) in Model())
+
     def testFindStatementsWithContext(self):
         a = "file:../data/dc.rdf"
         intended_context = Node(Uri("http://example.org/"))
