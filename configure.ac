@@ -193,6 +193,7 @@ PHP_SWIG="-php7"
 
 AC_ARG_WITH(php, [  --with-php(=PHP)        Enable the PHP interface], with_php="$withval", with_php="no")
 AC_ARG_VAR(PHP_CONFIG, [php-config command of the PHP to build for])
+AC_ARG_WITH(php-install-dir, [  --with-php-install-dir=DIR Set PHP extension install directory (default 'auto')], php_install_dir="$withval", php_install_dir="auto")
 
 AC_MSG_CHECKING(Enable PHP API)
 php_command=
@@ -240,7 +241,14 @@ if test "X$PHP_VERSION" != X ; then
   fi
 
   PHP_INCLUDES=`$PHP_CONFIG --includes`
-  PHP_EXTENSION_DIR=`$PHP_CONFIG --extension-dir`
+  AC_MSG_CHECKING(PHP installation dir)
+  if test "X$php_install_dir" != Xauto; then
+    PHP_EXTENSION_DIR=$php_install_dir
+    AC_MSG_RESULT($PHP_EXTENSION_DIR from user)
+  else
+    PHP_EXTENSION_DIR=`$PHP_CONFIG --extension-dir`
+    AC_MSG_RESULT($PHP_EXTENSION_DIR from $PHP_CONFIG)
+  fi
 
   # Configure these if PHP_SO_SUFFIX is missing
   if test "X$PHP_SO_SUFFIX" = "X"; then 
