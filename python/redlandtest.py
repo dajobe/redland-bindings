@@ -1293,6 +1293,30 @@ gc.collect()
 assert sorted(freed) == sorted(made), (made, freed)
 """)
 
+    def testDebug(self):
+        for item in self.values + self.others:
+            out, err = self.run_program("""
+RDF.debug(1)
+keep = %s
+assert RDF.debug() == 1
+""" % item)
+            self.assertTrue("Destroying RDF." in out, out)
+            self.assertFalse("Traceback" in err, err)
+
+    def testDebugDoesNotSerialize(self):
+        # The string of a Model or QueryResults is all of its triples
+        out, err = self.run_program("""
+class Creator(object):
+    def __str__(self):
+        raise AssertionError("made a string")
+RDF.debug(1)
+RDF.Stream(None, Creator())
+RDF.Iterator(None, Creator())
+""")
+        self.assertTrue("Creating RDF.Stream" in out, out)
+        self.assertTrue("Creating RDF.Iterator" in out, out)
+        self.assertFalse("Traceback" in err, err)
+
     def testCollectCycle(self):
         for other in self.others:
             self.run_program("""

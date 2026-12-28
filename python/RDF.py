@@ -1301,7 +1301,8 @@ class Iterator(_Wrapper):
     """Create an RDF Iterator (constructor)."""
     global _debug    
     if _debug:
-      print("Creating RDF.Iterator object=",object,"creator=",creator1)
+      # repr() since the string of a Model is all of its triples
+      print("Creating RDF.Iterator object=",object,"creator=",repr(creator1))
 
     self._iterator=object
     # keep references to the things we're iterating over so they
@@ -1466,7 +1467,9 @@ class Stream(_Wrapper):
     """Create an RDF Stream (constructor)."""
     global _debug    
     if _debug:
-      print("Creating RDF.Stream for object",object, "creator",creator)
+      # repr() since the string of a Model or QueryResults is all of its
+      # triples, and making that also makes a Stream
+      print("Creating RDF.Stream for object",object, "creator",repr(creator))
 
     self._stream=object
 
@@ -2098,7 +2101,8 @@ class Query(_Wrapper):
     global _world
     global _debug
     if _debug:
-      print("Creating query for language '"+query_language+"', base '"+str(rbase_uri)+"': "+querystring)
+      print("Creating query for language '%s', base '%s': %s" %
+            (query_language, base_uri, querystring))
 
     self._query = Redland.librdf_new_query(_world._world, query_language, ruri, querystring, rbase_uri)
     self.result_stream = None
