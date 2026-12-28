@@ -1,41 +1,42 @@
 # -*- RPM-SPEC -*-
-# Note that this is NOT a relocatable package
-%define name    @PACKAGE@
-%define version @VERSION@
-%define release SNAP
-%define prefix  /usr
 
-%define redland_version @REDLAND_VERSION@
+%global redland_version @REDLAND_VERSION@
 
-# Installation directories for perl, python and ruby are host-specific
-%define perl_sitearch	%(eval "`perl -V:installsitearch`"; echo $installsitearch)
-# Not %{_libdir} as on FC4 x86_64 it is the wrong place
-%define python_libdir   %{_prefix}/lib
-%define ruby_dir	%(ruby -rrbconfig -e "puts Config::CONFIG['archdir']")
-%define ruby_libdir	%(ruby -rrbconfig -e "puts Config::CONFIG['rubylibdir']")
+# Installation directories for the languages.  These are the ones for
+# modules from packages, not the site ones that are for the administrator.
+# The distribution may define them already.
+%{!?perl_vendorarch: %global perl_vendorarch %(eval "`perl -V:installvendorarch`"; echo $installvendorarch)}
+%{!?python3_sitearch: %global python3_sitearch %(python3 -c "import sysconfig; print(sysconfig.get_path('platlib'))")}
+%{!?ruby_vendorarchdir: %global ruby_vendorarchdir %(ruby -rrbconfig -e "puts RbConfig::CONFIG['vendorarchdir']")}
+%{!?ruby_vendorlibdir: %global ruby_vendorlibdir %(ruby -rrbconfig -e "puts RbConfig::CONFIG['vendorlibdir']")}
 
 Summary:   Redland librdf Language Bindings
-Name:      %{name}
-Version:   %{version}
-Release:   %{release}
-Prefix:    %{_prefix}
-License:   LGPL/Apache 2
-Group:     Development/Libraries
-Source:    http://download.librdf.org/source/%{name}-%{version}.tar.gz
-URL:       http://librdf.org/
-BuildRoot: /tmp/%{name}-%{version}
+Name:      @PACKAGE@
+Version:   @VERSION@
+Release:   1%{?dist}
+License:   LGPL-2.1-or-later OR GPL-2.0-or-later OR Apache-2.0
+URL:       https://librdf.org/
+Source0:   https://download.librdf.org/source/%{name}-%{version}.tar.gz
+
+BuildRequires: gcc
+BuildRequires: make
+BuildRequires: pkgconfig
 BuildRequires: redland-devel >= %{redland_version}
-BuildRequires: perl >= 5.8.0
-BuildRequires: python-devel >= 2.3.0
-BuildRequires: ruby >= 1.8.0
-BuildRequires: ruby-devel >= 1.8.0
-Packager:  Dave Beckett <dave@dajobe.org>
-Docdir: %{prefix}/doc
-Requires:  redland >= %{redland_version}
-Requires:  ruby >= 1.8.0
+# perl-generators finds what perl modules a package provides and requires
+BuildRequires: perl-devel
+BuildRequires: perl-generators
+BuildRequires: perl-interpreter
+BuildRequires: perl(ExtUtils::MakeMaker)
+BuildRequires: python3-devel >= 3.5
+BuildRequires: ruby
+BuildRequires: ruby-devel
+# For the tests
+BuildRequires: perl(Encode)
+BuildRequires: perl(File::Temp)
+BuildRequires: perl(Test::Harness)
+BuildRequires: rubygem(test-unit)
 
 %description
-
 Redland librdf Language bindings provide high-level interfaces for
 RDF (Resource Description Framework) implemented on top of the
 Redland librdf library which provides an object-based RDF API,
@@ -43,8 +44,7 @@ supports for syntaxes and triple stores.
 
 %package -n redland-perl
 Summary: Perl modules for the Redland librdf RDF library
-Group: Development/Libraries
-Requires: redland = %{redland_version}
+Requires: redland%{?_isa} >= %{redland_version}
 
 %description -n redland-perl
 The redland-perl package contains the parts of Redland librdf that provide
@@ -52,128 +52,75 @@ an interface to Perl.
 
 %package -n redland-python
 Summary: Python modules for the Redland librdf RDF library
-Group: Development/Libraries
-Requires: redland = %{redland_version}
+Requires: redland%{?_isa} >= %{redland_version}
 
 %description -n redland-python
 The redland-python package contains the parts of Redland librdf that provide
-an interface to Python.
+an interface to Python 3.
 
 %package -n redland-ruby
 Summary: Ruby modules for the Redland librdf RDF library
-Group: Development/Libraries
-Requires: redland = %{redland_version}
+Requires: redland%{?_isa} >= %{redland_version}
+Requires: ruby
 
 %description -n redland-ruby
 The redland-ruby package contains the parts of Redland librdf that provide
 an interface to Ruby.
 
 %prep
-%setup
+%setup -q
 
 %build
-# Force use of default python
-PYTHON=python
-export PYTHON
+%configure --enable-release \
+  --with-perl \
+  --with-perl-makemaker-args="INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1" \
+  --with-python=python3 PYTHON_LIB=%{python3_sitearch} \
+  --with-ruby \
+  --with-ruby-install-dir=%{ruby_vendorlibdir} \
+  --with-ruby-arch-install-dir=%{ruby_vendorarchdir}
 
-%configure --enable-release
-
-cd perl
-
-%{__make} Makefile.perl PERL_MAKEMAKER_ARGS="PREFIX=$RPM_BUILD_ROOT/%{_prefix} SYSCONFDIR=$RPM_BUILD_ROOT/%{_sysconfdir} INST_PREFIX=%{_prefix} INST_SYSCONFDIR=%{_sysconfdir}"
-%{__make}
-
-cd ..
-
-
-cd python
-
-%{__make}
-
-cd ..
-
-
-cd ruby
-
-%{__make}
-
-cd ..
-
+%{__make} %{?_smp_mflags}
 
 %install
-[ "$RPM_BUILD_ROOT" != "/" ] && rm -rf $RPM_BUILD_ROOT
-
-
-cd perl
-
-%{__make} prefix=$RPM_BUILD_ROOT%{prefix} exec_prefix=$RPM_BUILD_ROOT%{prefix} bindir=$RPM_BUILD_ROOT%{prefix}/bin sbindir=$RPM_BUILD_ROOT%{prefix}/sbin sysconfdir=$RPM_BUILD_ROOT/etc datadir=$RPM_BUILD_ROOT%{prefix}/share includedir=$RPM_BUILD_ROOT%{prefix}/include libdir=$RPM_BUILD_ROOT%{_libdir} libexecdir=$RPM_BUILD_ROOT%{prefix}/libexec localstatedir=$RPM_BUILD_ROOT/var sharedstatedir=$RPM_BUILD_ROOT%{prefix}/com mandir=$RPM_BUILD_ROOT%{_mandir} infodir=$RPM_BUILD_ROOT%{prefix}/share/info install
-
-find $RPM_BUILD_ROOT -name perllocal.pod -exec rm -v {}  \;
-
-find $RPM_BUILD_ROOT%{perl_sitearch} -name \*.so -exec chmod 755 {} \;
-
-cd ..
-
-cd python
-
-%{__make} install DESTDIR=$RPM_BUILD_ROOT
-find $RPM_BUILD_ROOT%{prefix} -name "*.py[co]" -exec rm -f {} \;
-
-cd ..
-
-cd ruby
-
-mkdir -p $RPM_BUILD_ROOT%{ruby_dir}
-mkdir -p $RPM_BUILD_ROOT%{ruby_libdir}
 %{__make} install DESTDIR=$RPM_BUILD_ROOT
 
-cd ..
+# These must be writable and executable to be stripped
+find $RPM_BUILD_ROOT%{perl_vendorarch} -name '*.so' -exec chmod 755 {} +
+chmod 755 $RPM_BUILD_ROOT%{ruby_vendorarchdir}/redland.so
+# MakeMaker makes this file, which is empty when it is not needed
+find $RPM_BUILD_ROOT%{perl_vendorarch} -name '*.bs' -size 0 -exec rm -f {} +
 
-%clean
-[ "$RPM_BUILD_ROOT" != "/" ] && rm -rf $RPM_BUILD_ROOT
+%check
+%{__make} check
 
 %files -n redland-perl
-%defattr(-, bin, bin)
-
-%{perl_sitearch}/auto
-%{perl_sitearch}/RDF/Redland
-%{perl_sitearch}/RDF/Redland.pm
-
-%doc AUTHORS COPYING COPYING.LIB ChangeLog LICENSE.txt NEWS README
-%doc LICENSE-2.0.txt NOTICE
-
-%doc %{_mandir}/man3/RDF::Redland*.3pm*
-%doc perl/example.pl
+%license COPYING COPYING.LIB LICENSE-2.0.txt LICENSE.txt NOTICE
+%doc AUTHORS ChangeLog NEWS README perl/example.pl
+%{perl_vendorarch}/auto/RDF/
+%{perl_vendorarch}/RDF/
+%{_mandir}/man3/RDF::Redland*.3*
 
 %files -n redland-python
-%defattr(-, bin, bin)
-
-%{python_libdir}/python*/site-packages/RDF.py
-%{python_libdir}/python*/site-packages/Redland.so*
-
-%doc AUTHORS COPYING COPYING.LIB LICENSE-2.0.txt
-%doc README NEWS LICENSE.txt NOTICE
-
-%doc docs/pydoc/RDF.html python/example.py
+%license COPYING COPYING.LIB LICENSE-2.0.txt LICENSE.txt NOTICE
+%doc AUTHORS NEWS README docs/pydoc/RDF.html python/example.py
+%{python3_sitearch}/RDF.py
+%{python3_sitearch}/Redland.py
+%{python3_sitearch}/_Redland*.so
+%{python3_sitearch}/__pycache__/RDF.*
+%{python3_sitearch}/__pycache__/Redland.*
 
 %files -n redland-ruby
-%defattr(-, bin, bin)
-
-%{ruby_dir}/redland.so
-%{ruby_libdir}/rdf/*.rb
-%{ruby_libdir}/rdf/redland/*.rb
-%{ruby_libdir}/rdf/redland/schemas/*.rb
-
-%doc AUTHORS COPYING COPYING.LIB LICENSE-2.0.txt
-%doc README NEWS LICENSE.txt NOTICE
-
-%doc ruby/example.rb
-
-%post
-
-%postun
+%license COPYING COPYING.LIB LICENSE-2.0.txt LICENSE.txt NOTICE
+%doc AUTHORS NEWS README ruby/example.rb
+%{ruby_vendorarchdir}/redland.so
+%{ruby_vendorlibdir}/rdf/
 
 %changelog
+* Mon Dec 28 2026  Dave Beckett <dave@dajobe.org>
+- Updated for current Fedora with Perl 5.42, Python 3 and Ruby 4.0
+- Install in the vendor directories of Perl and Ruby and the Python 3 one
+- Run the tests
+
 * Sat Apr 29 2006  Dave Beckett <dave@dajobe.org>
 - Require ruby since the rpm file needs it
 
@@ -187,7 +134,7 @@ cd ..
 - Added redland-ruby include wrapper classes
 - BuildRequires: perl, python-devel, ruby-devel
 
-* Mon Nov 2 2004   Dave Beckett <dave.beckett@bristol.ac.uk>
+* Tue Nov 2 2004   Dave Beckett <dave.beckett@bristol.ac.uk>
 - License now LGPL/Apache 2
 - Added LICENSE-2.0.txt and NOTICE
 
@@ -239,7 +186,7 @@ cd ..
 * Tue Apr 22 2003 Dave Beckett <dave.beckett@bristol.ac.uk>
 - Updated for Redhat 9, RPM 4
 
-* Fri Feb 12 2003 Dave Beckett <dave.beckett@bristol.ac.uk>
+* Wed Feb 12 2003 Dave Beckett <dave.beckett@bristol.ac.uk>
 - Updated for redland 0.9.12
 
 * Fri Jan 4 2002 Dave Beckett <dave.beckett@bristol.ac.uk>
