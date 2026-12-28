@@ -147,6 +147,7 @@ class TestModel < Test::Unit::TestCase
   def test_schema_names()
     assert_equal('http://xmlns.com/foaf/0.1/firstName',FOAF::FIRST.to_s)
     assert_equal('http://xmlns.com/foaf/0.1/mbox_sha1sum',FOAF::MBOXSHAL1.to_s)
+    assert_equal('http://xmlns.com/foaf/0.1/img',FOAF::IMAGE.to_s)
     assert_equal('http://www.w3.org/2002/07/owl#Thing',OWL::OWL_THING.to_s)
   end
 

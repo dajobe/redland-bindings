@@ -11,7 +11,7 @@ module FOAF
   MBOXSHAL1 = NS['mbox_sha1sum']
   NAME = NS['name']
   NICK = NS['nick']
-  IMAGE = NS['image']
+  IMAGE = NS['img']
   DEPICTION = NS['depiction']
   DEPICTS = NS['depicts']
   PERSON = NS['Person']
