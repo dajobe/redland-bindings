@@ -83,9 +83,9 @@ module Redland
       return Node.own(node)
     end
 
-    # Get an array of binding values
+    # Get an array of binding values.  The same as binding_values.
     def bindings
-      (0...self.size).each{|i| binding_value( i ) }
+      return binding_values
     end
 
     # Move to the next query result 

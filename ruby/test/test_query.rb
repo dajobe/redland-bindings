@@ -45,6 +45,7 @@ class TestQuery < Test::Unit::TestCase
 
     values = [@exns['subject'], @exns['pred'], lit]
     assert_equal(results.binding_values(), values)
+    assert_equal(values, results.bindings())
 
     assert_equal(results.binding_name(0), "a")
     assert_equal(results.binding_name(1), "b")
