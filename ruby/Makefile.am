@@ -45,8 +45,7 @@ rubyarchinstall_DATA=$(RUBY_PACKAGE).$(RUBY_SO_SUFFIX)
 EXTRA_DIST=\
 example.rb test.rb \
 redland-pre.i redland-types.i \
-$(SWIG_OUTPUTS) \
-jquery-1.7.2.js
+$(SWIG_OUTPUTS)
 
 SUBDIRS=lib test
 
@@ -87,6 +86,9 @@ test-example: $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX) $(srcdir)/example.rb
 	  $(srcdir)/example.rb file:$(srcdir)/../data/dc.rdf raptor
 
 # The sources are UTF-8 whatever the locale is
+# Some packaged versions of RDoc add js/jquery.js to the output, as a copy
+# of or a link to a system file that may not be installed, although their
+# pages do not load it.  It is removed so that it is not shipped.
 docs: $(RDOC_STAMP)
 $(RDOC_STAMP):
 	mkdir -p $(RDOC_DIR); \
@@ -96,8 +98,10 @@ $(RDOC_STAMP):
 	RUBYOPT=-EUTF-8 rdoc --quiet --fmt html --charset 'utf-8' --inline-source --op $$outdir --title "Redland Ruby API RDoc" --exclude convert_owl.rb --exclude constants.rb --exclude convertfoaf.rb --exclude Makefile
 	@jquery=$(RDOC_DIR)/js/jquery.js; \
 	if test -f $$jquery || test -h $$jquery; then \
-	  echo "Install JQuery full source replacing rdoc's minimized"; \
-	  rm -f $$jquery && cp $(srcdir)/jquery-1.7.2.js $$jquery; \
+	  if test -z "`find $(RDOC_DIR) -name '*.html' -exec grep -l 'jquery\.js' {} +`"; then \
+	    echo "Removing jquery.js that no RDoc page uses"; \
+	    rm -f $$jquery; \
+	  fi; \
 	fi
 	touch $@
 
