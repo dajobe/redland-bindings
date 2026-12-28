@@ -289,7 +289,7 @@ to 0.
 
 =item full
 
-If set to any value, returns a full XHTML document.  Defaults to
+If set to any true value, returns a full XHTML document.  Defaults to
 returning an HTML fragment.
 
 =item imageAlign
@@ -298,10 +298,24 @@ A string, has two possible values, left or right. The channel image
 is either left-aligned or right-aligned. It defaults to right
 aligned.
 
-
 =back
 
+The descriptions of the channel, items and textinput often contain HTML,
+so they are copied to the result as they are.  Do not use this method with
+content that is not trusted unless the result is made safe afterwards.
+
 =cut
+
+# Escape a string for use in XHTML element content and attribute values.
+# No need for HTML::Entities here for four things
+sub _escape ($) {
+  my $string=shift;
+  $string =~ s/\&/\&amp;/g;
+  $string =~ s/</\&lt;/g;
+  $string =~ s/>/\&gt;/g;
+  $string =~ s/"/\&quot;/g;
+  $string;
+}
 
 sub as_xhtml ($%) {
   my($self,%opts)=@_;
@@ -311,16 +325,21 @@ sub as_xhtml ($%) {
     my $string=shift;
     return 'UNDEFINED' if !$string;
     $string=$string->literal_value;
-    return '' if !defined $string || !length $string;
-    # No need for HTML::Entities here for four things
-    $string =~ s/\&/\&amp;/g;
-    $string =~ s/</\&lt;/g;
-    $string =~ s/>/\&gt;/g;
-    $string =~ s/"/\&quot;/g;
-    $string;
+    return '' if !defined $string;
+    return _escape($string);
   }
 
-  sub format_url($) { shift->as_string; }
+  # The argument is a URI or a node that has the URL as its URI or literal
+  sub format_url($) {
+    my $url=shift;
+    if($url->isa('RDF::Redland::Node')) {
+      $url=$url->is_resource ? $url->uri->as_string : $url->literal_value;
+    } else {
+      $url=$url->as_string;
+    }
+    return '' if !defined $url;
+    return _escape($url);
+  }
 
 
   my($channel)=$self->channels;
@@ -355,6 +374,9 @@ sub as_xhtml ($%) {
 
 
   my $ch_uri=$channel->uri ? format_url($channel->uri) : 'No URI';
+  # comments cannot contain two hyphens together
+  my $ch_uri_comment=$ch_uri;
+  $ch_uri_comment =~ s/--/-%2D/g;
   my $ch_link=$channel->link ? format_url($channel->link) : 'No Link';
   my $ch_desc=$channel->description ? $channel->description->literal_value : undef;
 
@@ -382,7 +404,7 @@ EOT
   $output.=<<"EOT";
 
 <!-- 
-RSS 1.0 content at $ch_uri rendered to XHTML by
+RSS 1.0 content at $ch_uri_comment rendered to XHTML by
 Redland - http://purl.org/net/redland/
 RDF::Redland::RSS module as_xhtml method
 -->
@@ -390,7 +412,7 @@ EOT
 
   if($vspace >=0 || $hspace >=0) {
     $output.=<<"EOT";
-<table summary="RSS 1.0 content from $boxTitle" "cellpadding="0" cellspacing="0" border="0" $align_opt>
+<table summary="RSS 1.0 content from $boxTitle" cellpadding="0" cellspacing="0" border="0"$align_opt>
   <!-- Top of frame -->
   <tr>
      <td height="$vspace" colspan="3">&nbsp;</td>
@@ -420,7 +442,7 @@ EOT
     if ($image_title && $image_link && $image_url) {
       $image_string=qq{<a href="$image_link"><img src="$image_url" alt="$image_title" align="$image_align" /></a>\n       }
     } else {
-      $output.=qq{  <-- image missing some fields -->\n};
+      $output.=qq{  <!-- image missing some fields -->\n};
     }
   }
 
@@ -482,7 +504,7 @@ EOT
       $output.=": $item_desc" if $item_desc;
       $output.=qq{</li>\n};
     } else {
-      $output.=qq{        <-- item missing some fields -->\n};
+      $output.=qq{        <!-- item missing some fields -->\n};
     }
   }
 
@@ -544,8 +566,8 @@ EOT
 
   $output.=<<"EOT" if $full;
 
-</html>
 </body>
+</html>
 EOT
  
 

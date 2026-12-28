@@ -110,6 +110,62 @@ my $title=eval { $copy->title->literal_value };
 result(defined $title && $title eq 'News & views',
        "title of a copied RSS node was not found $@");
 
+# Return a description of the first problem found that makes the string not
+# well formed or undef if it is.
+sub find_problem ($) {
+  my $string=shift;
+  my @open=();
+  my $attribute=qr/\s+[\w:]+=(?:"[^"<>]*"|'[^'<>]*')/;
+
+  while($string =~ s/<!--(.*?)-->//s) {
+    return "comment '$1'" if $1 =~ /--/;
+  }
+  return "'$1'" if $string =~ /(&(?!(?:amp|lt|gt|quot|nbsp);).{0,20})/s;
+  while($string =~ s/^[^<>]*(<[^>]*>)//s) {
+    my $tag=$1;
+    if($tag =~ m%^</(\w+)>$%) {
+      my $name=pop(@open);
+      return "$tag closes " . ($name || 'nothing') if !$name || $name ne $1;
+    } elsif($tag =~ m%^<(\w+)$attribute*\s*(/?)>$%s) {
+      push(@open, $1) if !$2;
+    } else {
+      return "tag $tag";
+    }
+  }
+  return "text '$1'" if $string =~ /([<>].*)/s;
+  return @open ? "no end of @open" : undef;
+}
+
+# Check that this finds the problems which the output used to have
+for my $bad ('<a "b="0"></a>', '<a href=""b""></a>', '<a><b></a></b>',
+             '<-- text -->', '<a href="?b=1&c=2"></a>', '<a>') {
+  result(find_problem($bad), "no problem found in $bad");
+}
+
+my $incomplete=$feed;
+$incomplete =~ s/  rss:url [^;]*;\n//;
+$incomplete =~ s/  rss:name [^;]*;\n//;
+$incomplete =~ s/<news.rss>/<news--1.rss>/;
+$incomplete=new_rss($incomplete);
+for my $case (['fragment', $rss], ['full document', $rss, full => 1],
+              ['aligned box', $rss, align => 'left', full => 1],
+              ['no margins', $rss, align => 'left', vspace => -1, hspace => -1],
+              ['incomplete feed', $incomplete]) {
+  my($name,$object,@options)=@$case;
+  my $xhtml=$object->as_xhtml(@options);
+  my $problem=!length($xhtml) ? 'no output' : find_problem($xhtml);
+  result(!defined $problem, "$name is not well formed: " . ($problem || ''));
+}
+
+my $xhtml=$rss->as_xhtml(full => 1);
+for my $expected ('<a href="http://example.org/"><img src="http://example.org/image.png" alt="An image"',
+                  '<a href="http://example.org/item1?x=1&amp;y=2">First &quot;item&quot;</a>',
+                  '<a href="http://example.org/subject?x=1&amp;y=2">http://example.org/subject?x=1&amp;y=2</a>',
+                  '<form method="get" action="http://example.org/search?type=1&amp;lang=en">',
+                  "\n</body>\n</html>\n") {
+  result(index($xhtml, $expected) >= 0, "XHTML does not have $expected");
+}
+
 print "1..$test\n";
 
 exit 0;
