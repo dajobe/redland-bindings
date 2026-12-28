@@ -336,12 +336,16 @@ sub uri ($) {
 
 =item blank_identifier
 
-Get the current blank identifier of the node
+Get the current blank identifier of the node or undef if it is not a
+blank node.
 
 =cut
 
 sub blank_identifier ($) {
-  return &RDF::Redland::CORE::librdf_node_get_blank_identifier(shift->{NODE});
+  my $self=shift;
+  # librdf does not check the type and returns part of another kind of node
+  return undef if !$self->is_blank;
+  return &RDF::Redland::CORE::librdf_node_get_blank_identifier($self->{NODE});
 }
 
 =item type

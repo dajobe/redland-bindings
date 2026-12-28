@@ -88,6 +88,16 @@ tie(my $tied, 'TiedNumber');
 returns('literal node from a tied number', '"1"',
         sub { RDF::Redland::LiteralNode->new($tied)->as_string });
 
+my $uri_node=RDF::Redland::URINode->new('http://example.org/');
+my $literal=RDF::Redland::LiteralNode->new('value');
+my $blank=RDF::Redland::BlankNode->new('id');
+returns('blank identifier of a blank node', 'id',
+        sub { $blank->blank_identifier });
+returns('blank identifier of a URI node', undef,
+        sub { $uri_node->blank_identifier });
+returns('blank identifier of a literal node', undef,
+        sub { $literal->blank_identifier });
+
 print "1..$test\n";
 
 exit 0;
