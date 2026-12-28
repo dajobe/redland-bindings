@@ -65,8 +65,16 @@ RUN=@REDLAND_RUN@
 
 SWIG_OPTS=-I$(srcdir) -DREDLAND_PRE_I -DREDLAND_POST_I -DREDLAND_DECL_I -DREDLAND_TYPES_I
 
-$(PERL_CORE_PACKAGE)_wrap.c lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm : @REDLAND_SWIG_DEPS@ redland-pre.i redland-post.i redland-decl.i redland-types.i
+$(PERL_CORE_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@ redland-pre.i redland-post.i redland-decl.i redland-types.i
 	$(SWIG) -v -perl5 $(SWIG_OPTS) -module $(PERL_FULL_CORE_PACKAGE) -o $(PERL_CORE_PACKAGE)_wrap.c $(REDLAND_SWIG) && mv $(PERL_CORE_PACKAGE).pm lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm
+
+# swig writes both files, so run it again if only the module is missing.
+# One rule for both files would run swig twice in a parallel make.
+lib/RDF/Redland/$(PERL_CORE_PACKAGE).pm: $(PERL_CORE_PACKAGE)_wrap.c
+	@if test ! -f $@ && test ! -f $(srcdir)/$@; then \
+	  rm -f $(PERL_CORE_PACKAGE)_wrap.c; \
+	  $(MAKE) $(PERL_CORE_PACKAGE)_wrap.c; \
+	fi
 
 # MakeMaker needs the sources in the current directory so when building
 # elsewhere, link to those that were not generated here.
@@ -103,7 +111,7 @@ clean-perl realclean-perl:
 
 build-perl: -perl
 
-build-perl-stamp: @REDLAND_SWIG_DEPS@
+build-perl-stamp: @REDLAND_SWIG_DEPS@ $(SWIG_OUTPUTS)
 	$(MAKE) build-perl && touch build-perl-stamp
 
 check-local: build-perl-stamp test-perl
