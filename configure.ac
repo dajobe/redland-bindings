@@ -205,15 +205,17 @@ if test "X$LUA_VERSION" != X; then
 fi
 
 
+# SWIG 4.1+ generates code for PHP 8 or newer with this option.  It is
+# set without PHP too, since SWIG does not need PHP to generate the
+# files that go in a release.
+PHP_SWIG="-php7"
+
 AC_CHECK_PROG(PHP_CONFIG, php-config, php-config)
 if test "X$PHP_CONFIG" != X ; then
 
   PHP_VERSION=`$PHP_CONFIG --version`
   PHP_INCLUDES=`$PHP_CONFIG --includes`
   PHP_EXTENSION_DIR=`$PHP_CONFIG --extension-dir`
-
-  # SWIG 4.1+ generates code for PHP 8 or newer with this option
-  PHP_SWIG="-php7"
 
   # Configure these if PHP_SO_SUFFIX is missing
   if test "X$PHP_SO_SUFFIX" = "X"; then 
@@ -251,7 +253,6 @@ else
   # This allows 'make clean' in the php directory to work when
   # php isn't available
   PHP=:
-  PHP_SWIG=
   PHP_INCLUDES=
   PHP_EXTENSION_DIR=
   PHP_CFLAGS=

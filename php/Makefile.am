@@ -59,6 +59,13 @@ $(PHP_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@ redland-decl.i redland-init.i redland
 	swig -v $(PHP_SWIG) $(SWIG_OPTS) -module $(PHP_PACKAGE) -o $@ @REDLAND_SWIG@
 	rm -f $(PHP_PACKAGE).php
 
+# swig writes both files, so run it again if only the header is missing
+php_$(PHP_PACKAGE).h: $(PHP_PACKAGE)_wrap.c
+	@if test ! -f $@ && test ! -f $(srcdir)/$@; then \
+	  rm -f $(PHP_PACKAGE)_wrap.c; \
+	  $(MAKE) $(PHP_PACKAGE)_wrap.c; \
+	fi
+
 # -UHAVE_CONFIG_H to stop PHP trying to include config.h which
 # quite often just doesn't exist
 #
