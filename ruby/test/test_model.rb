@@ -142,6 +142,27 @@ class TestModel < Test::Unit::TestCase
     #assert_equal(2,contexts.size)    
   end
 
+  # The FOAF module can be added to any object that has a model
+  def test_foaf_methods()
+    person = Uri.new('http://example.org/dom')
+    model = Model.new()
+    expected = {'first'=>'Dominic','name'=>'Dominic Sisneros','title'=>'Mr',
+                'surname'=>'Sisneros','phone'=>'801-320-2377',
+                'mbox'=>'mailto:dom@example.org'}
+    expected.each do |name,value|
+      property = name == 'first' ? 'firstName' : name
+      model.add(person,FOAF[property],value)
+    end
+    holder = Object.new
+    holder.instance_variable_set(:@model,model)
+    [holder,Resource.new(person,model)].each do |object|
+      object.extend(FOAF)
+      expected.each{|name,value| assert_equal(value,object.send("foaf_#{name}",person))}
+      assert_equal(@foaf['nick'],object.foaf_namespace['nick'])
+    end
+    assert_equal('',Resource.new(person).extend(FOAF).foaf_name(person))
+  end
+
   def test_smush()
     model = Model.new()
     foaf = Namespace.new("http://xmlns.com/foaf/0.1/")
