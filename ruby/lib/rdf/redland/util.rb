@@ -1,3 +1,5 @@
+require 'rdf/redland/world'
+
 module Redland
 
   # Counts the users of a librdf object that other librdf objects are made

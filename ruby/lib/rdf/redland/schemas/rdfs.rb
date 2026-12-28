@@ -48,9 +48,9 @@ module Redland::RDFS
   #  res.add_label('change again','en') # label added with language English
   def add_label(a_label,lang=nil)
     label = Literal.new(a_label,lang)
-    labels = self.get_properties(RDFS_LABEL) do |a_label| 
-      if a_label.language == lang
-        self.model.delete(self,RDFS_LABEL,a_label)
+    self.get_properties(RDFS_LABEL) do |old_label|
+      if old_label.language == lang
+        self.model.delete(self,RDFS_LABEL,old_label)
       end       
     end
     self.add_property(RDFS_LABEL,label)

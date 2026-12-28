@@ -1,4 +1,4 @@
-#require 'rdf/redland'
+require 'rdf/redland/world'
 require 'rdf/redland/store'
 require 'rdf/redland/stream'
 require 'rdf/redland/statement'
@@ -427,7 +427,7 @@ module Redland
     
     # clears the transactions (?? confirm)
     def rewrite(change_hash)
-      transactions = []
+      return []
     end
 
     # Get the number of statements in the model    

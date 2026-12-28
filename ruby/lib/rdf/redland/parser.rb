@@ -1,4 +1,4 @@
-require 'rdf/redland'
+require 'rdf/redland/world'
 require 'rdf/redland/uri'
 require 'rdf/redland/stream'
 
@@ -105,7 +105,7 @@ module Redland
       end
       if not context
         begin
-          r = Redland.librdf_parser_parse_into_model(@parser,uri.uri,base_uri.uri,model.model)
+          Redland.librdf_parser_parse_into_model(@parser,uri.uri,base_uri.uri,model.model)
         rescue RedlandError => err
           print "caught error"+ err
         end

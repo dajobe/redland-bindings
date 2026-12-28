@@ -1,4 +1,5 @@
-require 'rdf/redland'
+require 'rdf/redland/world'
+require 'rdf/redland/util'
 
 module Redland
 
@@ -65,14 +66,12 @@ module Redland
       end
       if (( want_new == true)|| (want_new == 'yes') || (want_new == 'Yes'))
         want_new = 'yes'
-      elsif
-        ( (want_new == false) || (want_new == 'no') || (want_new == 'No'))
+      elsif ((want_new == false) || (want_new == 'no') || (want_new == 'No'))
         want_new = 'no'
       end
       if ((write == true) || (write == 'yes') || (write == 'Yes'))
         write = 'yes'
-      elsif
-        ( (write == false) || (write == 'no') || (write == 'No'))
+      elsif ((write == false) || (write == 'no') || (write == 'No'))
         write = 'no'
       end
       if ((contexts == true) || (contexts == 'yes') || (contexts == 'Yes'))

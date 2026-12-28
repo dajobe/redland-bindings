@@ -1,5 +1,5 @@
 require 'uri'
-require 'rdf/redland'
+require 'rdf/redland/world'
 
 module Redland
   class Uri

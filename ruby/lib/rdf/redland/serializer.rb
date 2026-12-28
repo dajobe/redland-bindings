@@ -1,4 +1,4 @@
-require 'rdf/redland'
+require 'rdf/redland/world'
 
 module Redland
   # This module provides RDF graph to syntax serialization support via 

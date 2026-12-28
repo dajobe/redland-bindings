@@ -1,4 +1,4 @@
-require 'rdf/redland'
+require 'rdf/redland/node'
 
 module Redland
 

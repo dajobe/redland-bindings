@@ -25,7 +25,7 @@ rubyinstall_DATA=$(EXTRA_DIST)
 
 EXTRA_DIST=constants.rb convert_owl.rb convertfoaf.rb dc.rb model.rb \
 node.rb parser.rb query.rb resource.rb serializer.rb statement.rb \
-store.rb stream.rb uri.rb util.rb queryresults.rb
+store.rb stream.rb uri.rb util.rb queryresults.rb world.rb
 
 SUBDIRS=schemas
 

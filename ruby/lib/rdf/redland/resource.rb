@@ -1,4 +1,5 @@
-require 'rdf/redland'
+require 'rdf/redland/world'
+require 'rdf/redland/node'
 
 module Redland
 
@@ -124,7 +125,7 @@ module Redland
       self.delete_property(prop)
       self.add_property(prop,value,context)
       return self
-   end
+    end
     
     # Sets the RDF type of this Resource where RDF type is
     # <http://www.w3.org/1999/02/22-rdf-syntax-ns#TYPE>

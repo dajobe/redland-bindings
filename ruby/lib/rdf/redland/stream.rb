@@ -1,4 +1,4 @@
-require 'rdf/redland'
+require 'rdf/redland/world'
 require 'rdf/redland/util'
 
 module Redland
@@ -88,31 +88,31 @@ module Redland
       @creator2 = creator2
       @creator3 = creator3
       
-      # Test if the iterator has finished
-      def end?()
-        return (Redland.librdf_iterator_end(@iterator) != 0)
-      end
-
-      # Get the current object from the iterator
-      def current
-        my_node = Redland.librdf_iterator_get_object(@iterator)
-        if my_node == "NULL" or my_node == nil
-          return nil
-        elsif is_literal?(my_node)
-          return Literal.from_node(my_node)
-        else
-          return Resource.new(my_node,@model)
-        end
-      end
-
-      # Move to the next iterator element
-      def next()
-        my_node=Redland.librdf_iterator_next(@iterator)
-      end
-
       handle = LibrdfHandle.new(@iterator,:librdf_free_iterator,
                                 model ? model.handle : nil)
       ObjectSpace.define_finalizer(self,NodeIterator.create_finalizer(handle))
+    end
+
+    # Test if the iterator has finished
+    def end?()
+      return (Redland.librdf_iterator_end(@iterator) != 0)
+    end
+
+    # Get the current object from the iterator
+    def current
+      my_node = Redland.librdf_iterator_get_object(@iterator)
+      if my_node == "NULL" or my_node == nil
+        return nil
+      elsif is_literal?(my_node)
+        return Literal.from_node(my_node)
+      else
+        return Resource.new(my_node,@model)
+      end
+    end
+
+    # Move to the next iterator element
+    def next()
+      Redland.librdf_iterator_next(@iterator)
     end
 
     # You shouldn't use this. Used internally for cleanup.
