@@ -369,7 +369,7 @@ sub as_xhtml ($%) {
 
   my $width_opt=($width eq 'infinity' ? '' : qq{ width="$width"});
   my $align_opt=$align ? qq{ align="$align"} : '';
-  my $time_fmt=($time eq '') ? '&nbsp;' : qq{<font color="$titleBarTextColor" size="-1">$time</font>};
+  my $time_fmt=($time eq '') ? '&#160;' : qq{<font color="$titleBarTextColor" size="-1">$time</font>};
   my $channel_title_fmt=qq{<b><font color="$titleBarTextColor">$boxTitle</font></b>};
 
 
@@ -415,11 +415,11 @@ EOT
 <table summary="RSS 1.0 content from $boxTitle" cellpadding="0" cellspacing="0" border="0"$align_opt>
   <!-- Top of frame -->
   <tr>
-     <td height="$vspace" colspan="3">&nbsp;</td>
+     <td height="$vspace" colspan="3">&#160;</td>
   </tr>
   <tr>
      <!-- Left of frame -->
-     <td width="$hspace">&nbsp;</td>
+     <td width="$hspace">&#160;</td>
      <td><table$width_opt cellspacing="0" cellpadding="1" border="0">
         <tr bgcolor="$frameColor">
           <td$width_opt>
@@ -452,7 +452,7 @@ EOT
     <td$width_opt nowrap="nowrap">
        $image_string<a href="$ch_uri">$channel_title_fmt</a>
     </td>
-    <td>&nbsp;</td>
+    <td>&#160;</td>
     <td nowrap="nowrap" align="right">$time_fmt</td>
   </tr>
 
@@ -554,11 +554,11 @@ EOT
       </tr>
     </table></td>
      <!-- Right of frame -->
-    <td width="$hspace">&nbsp;</td>
+    <td width="$hspace">&#160;</td>
   </tr>
   <!-- Bottom of frame -->
   <tr>
-    <td height="$vspace" colspan="3">&nbsp;</td>
+    <td height="$vspace" colspan="3">&#160;</td>
   </tr>
 </table>
 EOT

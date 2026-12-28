@@ -120,7 +120,7 @@ sub find_problem ($) {
   while($string =~ s/<!--(.*?)-->//s) {
     return "comment '$1'" if $1 =~ /--/;
   }
-  return "'$1'" if $string =~ /(&(?!(?:amp|lt|gt|quot|nbsp);).{0,20})/s;
+  return "'$1'" if $string =~ /(&(?!(?:amp|lt|gt|quot|#160);).{0,20})/s;
   while($string =~ s/^[^<>]*(<[^>]*>)//s) {
     my $tag=$1;
     if($tag =~ m%^</(\w+)>$%) {
