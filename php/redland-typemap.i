@@ -36,6 +36,7 @@
 
 %mshutdown {
   librdf_php_world_finish();
+  librdf_php_free_last_log();
 }
 
 #if PHP_MAJOR_VERSION >= 5
