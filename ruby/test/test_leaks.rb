@@ -111,4 +111,34 @@ class TestLeaks < Test::Unit::TestCase
     end
   end
 
+  # Return the resident memory of this process in kilobytes, or nil
+  def memory()
+    if File.readable?('/proc/self/status')
+      return File.read('/proc/self/status')[/^VmRSS:\s*(\d+)/,1].to_i
+    end
+    size = `ps -o rss= -p #{$$}`.to_i
+    return size > 0 ? size : nil
+  rescue Errno::ENOENT
+    return nil
+  end
+
+  # The C string is freed by the SWIG wrapper, so this can only be seen in the
+  # memory used.  When it is not freed, 100 calls lose 100 megabytes.
+  def test_latin1()
+    omit('cannot find the memory used') if not memory
+    literal = Literal.new('é'*1_000_000)
+    read = proc do |count|
+      count.times do
+        string = Redland.librdf_node_get_literal_value_as_latin1(literal.node)
+        assert_equal(1_000_000,string.bytesize)
+        string.clear
+      end
+      GC.start
+      memory
+    end
+    before = read.call(20)
+    growth = read.call(100) - before
+    assert(growth < 50_000,"memory grew by #{growth} kilobytes")
+  end
+
 end
