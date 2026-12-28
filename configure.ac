@@ -581,6 +581,28 @@ if test "X$RUBY_VERSION" != X; then
     fi
   fi
 
+  # The headers of Ruby 2.6 and older declare functions that take any
+  # arguments with an empty list, which from C23 means no arguments.
+  if test "X$RUBY_INCLUDES" != X; then
+    m4_define([REDLAND_RUBY_METHOD_PROGRAM],
+      [AC_LANG_PROGRAM([[#include <ruby.h>
+static VALUE f(VALUE self) { return self; }]],
+        [[rb_define_method(rb_cObject, "f", f, 0);]])])
+    AC_MSG_CHECKING(whether the Ruby headers compile with the default C standard)
+    save_CPPFLAGS="$CPPFLAGS"
+    save_CFLAGS="$CFLAGS"
+    CPPFLAGS="$CPPFLAGS $RUBY_INCLUDES"
+    AC_COMPILE_IFELSE([REDLAND_RUBY_METHOD_PROGRAM],
+      [AC_MSG_RESULT(yes)],
+      [CFLAGS="$CFLAGS -std=gnu17"
+       AC_COMPILE_IFELSE([REDLAND_RUBY_METHOD_PROGRAM],
+         [AC_MSG_RESULT(no - using -std=gnu17)
+          RUBY_CFLAGS="$RUBY_CFLAGS -std=gnu17"],
+         [AC_MSG_RESULT(no)])])
+    CPPFLAGS="$save_CPPFLAGS"
+    CFLAGS="$save_CFLAGS"
+  fi
+
   # OSX/Darwin default is bundle
   if test `uname` = Darwin; then
     # FIXME - how to decide between bundle and dylib?

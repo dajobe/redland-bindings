@@ -65,7 +65,7 @@ $(RUBY_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@ redland-pre.i redland-types.i
 
 # -UHAVE_CONFIG_H to stop ruby trying to include config.h which won't exist
 $(RUBY_PACKAGE)_wrap.o: $(RUBY_PACKAGE)_wrap.c
-	$(CC) $(DEFS) $(SWIG_OPTS) -UHAVE_CONFIG_H $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC `test -f $(RUBY_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(RUBY_PACKAGE)_wrap.c -c -o $@
+	$(CC) $(DEFS) $(SWIG_OPTS) -UHAVE_CONFIG_H $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) $(RUBY_CFLAGS) -fPIC -DPIC `test -f $(RUBY_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(RUBY_PACKAGE)_wrap.c -c -o $@
 
 
 $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX): $(RUBY_PACKAGE)-stamp
