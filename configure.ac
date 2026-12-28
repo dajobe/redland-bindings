@@ -66,6 +66,28 @@ if test "X$PKG_CONFIG" = X; then
   AC_MSG_ERROR(pkg-config was not found - it is needed to find Redland)
 fi
 
+dnl Programs that make the API pages and text files of a release.  The
+dnl rules that run a missing one fail with its name.
+AC_ARG_VAR(PANDOC, [pandoc command for making the text files of a release])
+AC_ARG_VAR(POD2HTML, [pod2html command for making the Perl API pages of a release])
+AC_ARG_VAR(RDOC, [rdoc command for making the Ruby API pages of a release])
+AC_CHECK_PROGS(PANDOC, pandoc)
+AC_CHECK_PROGS(POD2HTML, pod2html)
+AC_CHECK_PROGS(RDOC, rdoc)
+release_tools_missing=
+if test "X$PANDOC" = X; then
+  release_tools_missing="$release_tools_missing pandoc"
+  PANDOC=pandoc
+fi
+if test "X$POD2HTML" = X; then
+  release_tools_missing="$release_tools_missing pod2html"
+  POD2HTML=pod2html
+fi
+if test "X$RDOC" = X; then
+  release_tools_missing="$release_tools_missing rdoc"
+  RDOC=rdoc
+fi
+
 dnl FIXME - require SWIG 2+ from next release
 SWIG_MIN_VERSION=1.3.26
 SWIG_RECOMMENDED_VERSION=2.0.0
@@ -896,3 +918,22 @@ Redland build summary:
   Redland:              $REDLAND_VERSION
   Language APIs built:   $languages
 ])
+
+dnl A release has the generated files of every language, whichever
+dnl languages this build has
+if test "$USE_MAINTAINER_MODE" = yes; then
+  if test $swig_usable = no; then
+    release_tools_missing="$release_tools_missing swig"
+  elif test $SWIG_VERSION_DEC -lt 40100; then
+    release_tools_missing="$release_tools_missing swig-4.1.0-or-newer"
+  fi
+  if test "X$PERL_VERSION" = X; then
+    release_tools_missing="$release_tools_missing perl"
+  fi
+  if test "X$PYTHON_VERSION" = X || test $python_too_old = yes; then
+    release_tools_missing="$release_tools_missing python-$PYTHON_MIN_VERSION-or-newer"
+  fi
+  if test "X$release_tools_missing" != X; then
+    AC_MSG_WARN(['make dist' will fail because these were not found:$release_tools_missing])
+  fi
+fi

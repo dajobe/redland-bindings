@@ -41,7 +41,6 @@ MAINTAINERCLEANFILES=pod pydoc rdoc-stamp
 PERL=perl
 
 # Create some text files from HTML sources
-PANDOC=pandoc
 HTML_TO_TEXT=$(PANDOC) --from=html --to=plain --wrap=auto --columns=80
 
 SUFFIXES = .html .txt .sgml .ps .pdf .pm .pod .3
@@ -61,7 +60,7 @@ if MAINTAINER_MODE
 # PERL
 $(PERL_HTML_POD_FILES): pod/%.html: $(srcdir)/../perl/lib/%.pm $(srcdir)/fix-pod-xhtml
 	mkdir -p pod/RDF/Redland
-	pod2html --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
+	$(POD2HTML) --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
 	rm -f pod2htm*
 
 $(srcdir)/../python/RDF.html: $(srcdir)/../python/RDF.py
@@ -73,7 +72,7 @@ $(PYTHON_HTML_PYDOC_FILES): pydoc/%.html: $(srcdir)/../python/RDF.html $(srcdir)
 	$(PERL) $(srcdir)/fix-python-xhtml $@ < $<
 
 .pod.html:
-	pod2html --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
+	$(POD2HTML) --noindex --htmlroot /docs/pod --infile=$< | $(PERL) $(srcdir)/fix-pod-xhtml $@
 	rm -f pod2htm*
 
 # RUBY

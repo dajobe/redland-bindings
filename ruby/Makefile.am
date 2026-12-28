@@ -96,7 +96,7 @@ $(RDOC_STAMP):
 	outdir=`cd $(RDOC_DIR); pwd`; \
 	rm -rf $$outdir; \
 	cd $(srcdir)/lib; \
-	RUBYOPT=-EUTF-8 rdoc --quiet --fmt html --charset 'utf-8' --inline-source --op $$outdir --title "Redland Ruby API RDoc" --exclude convert_owl.rb --exclude constants.rb --exclude convertfoaf.rb --exclude Makefile
+	RUBYOPT=-EUTF-8 $(RDOC) --quiet --fmt html --charset 'utf-8' --inline-source --op $$outdir --title "Redland Ruby API RDoc" --exclude convert_owl.rb --exclude constants.rb --exclude convertfoaf.rb --exclude Makefile
 	@jquery=$(RDOC_DIR)/js/jquery.js; \
 	if test -f $$jquery || test -h $$jquery; then \
 	  if test -z "`find $(RDOC_DIR) -name '*.html' -exec grep -l 'jquery\.js' {} +`"; then \

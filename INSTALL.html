@@ -63,7 +63,11 @@ configured with <code>--enable-maintainer-mode</code>, SWIG 4.1.0 or
 newer to generate the interface files of all five languages, Python
 and its development files, and the <code>rdoc</code>,
 <code>pod2html</code> and <code>pandoc</code> commands to make the
-API pages and the text files.</p>
+API pages and the text files.  These are needed whichever languages
+are enabled, since a release has the generated files of all of them.
+In maintainer mode <code>configure</code> warns when one is missing.
+The variables <code>RDOC</code>, <code>POD2HTML</code> and
+<code>PANDOC</code> can name other commands to use.</p>
 
 <p><code>make distcheck</code> builds and tests the languages that
 the build it is run from was configured with, so configure with all

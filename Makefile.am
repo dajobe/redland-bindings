@@ -56,7 +56,6 @@ PYTHON_LIB="$$dc_install_base/lib/python" \
 
 if MAINTAINER_MODE
 # Create some text files from HTML sources
-PANDOC=pandoc
 
 # Leaves the old file alone when pandoc is missing or fails
 HTML_TO_TEXT=$(PANDOC) --from=html --to=plain --wrap=auto --columns=80 \
