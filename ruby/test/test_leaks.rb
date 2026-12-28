@@ -206,6 +206,44 @@ class TestLeaks < Test::Unit::TestCase
     return nil
   end
 
+  # Setting a part of a statement frees the node that was there.  When it does
+  # not, each part loses 100 megabytes.
+  def test_statement_parts()
+    omit('cannot find the memory used') if not memory
+    text = 'a'*1_000_000
+    [:subject=,:predicate=,:object=].each do |name|
+      statement = Statement.new(S,P,'value')
+      set = proc do |count|
+        count.times do
+          node = Redland.librdf_new_node_from_literal($world.world,text,'',0)
+          # A librdf node counts its users, so the statement keeps it
+          statement.send(name,Struct.new(:node).new(node))
+          Redland.librdf_free_node(node)
+        end
+        GC.start
+        memory
+      end
+      before = set.call(20)
+      growth = set.call(100) - before
+      assert(growth < 50_000,"memory grew by #{growth} kilobytes with #{name}")
+    end
+  end
+
+  # The part can be set to itself, and to nothing and back
+  def test_statement_same_part()
+    [:subject,:predicate,:object].each do |part|
+      3.times do
+        value = @statement.send(part)
+        @statement.send("#{part}=",value)
+        assert_equal(value,@statement.send(part))
+        @statement.send("#{part}=",nil)
+        assert_nil(@statement.send(part))
+        @statement.send("#{part}=",value)
+      end
+    end
+    assert_equal(Statement.new(S,P,'value'),@statement)
+  end
+
   # The C string is freed by the SWIG wrapper, so this can only be seen in the
   # memory used.  When it is not freed, 100 calls lose 100 megabytes.
   def test_latin1()

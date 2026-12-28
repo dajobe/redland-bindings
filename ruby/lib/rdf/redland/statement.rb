@@ -105,33 +105,30 @@ module Redland
 
     # set the subject of the statement
     def subject=(value)
-      if value
-        Redland.librdf_statement_set_subject(self.statement,
-                                             Redland.librdf_new_node_from_node(value.node))
-      else
-        Redland.librdf_statement_set_subject(self.statement, nil)
-      end
+      replace_node(value,:librdf_statement_get_subject,:librdf_statement_set_subject)
     end
 
     # set the object of the statement
     def object=(value)
-      if value
-        Redland.librdf_statement_set_object(self.statement,
-                                            Redland.librdf_new_node_from_node(value.node))
-      else
-        Redland.librdf_statement_set_object(self.statement, nil)
-      end
+      replace_node(value,:librdf_statement_get_object,:librdf_statement_set_object)
     end
 
     # set the predicate of the statement
     def predicate=(value)
-      if value
-        Redland.librdf_statement_set_predicate(self.statement,
-                                               Redland.librdf_new_node_from_node(value.node))
-      else
-        Redland.librdf_statement_set_predicate(self.statement, nil)
-      end
+      replace_node(value,:librdf_statement_get_predicate,:librdf_statement_set_predicate)
     end
+
+    # Set one part of the statement to a copy of the node of value, or to
+    # nothing if value is nil.  The librdf functions that set a part take the
+    # new node but do not free the one that was there.
+    def replace_node(value,get,set)
+      node = value ? Redland.librdf_new_node_from_node(value.node) : nil
+      old = Redland.send(get,self.statement)
+      Redland.send(set,self.statement,node)
+      Redland.librdf_free_node(old) if old
+    end
+
+    private :replace_node
 
     # Convert this Statement to a string
     def to_s()
