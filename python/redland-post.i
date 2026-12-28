@@ -77,6 +77,24 @@ librdf_python_reset_callback(PyObject *dummy, PyObject *args)
 
 
 /*
+ * helper function for turning a string from Redland into a python string,
+ * or None if it is NULL.  The string may not be valid UTF-8, for example an
+ * error message can quote one byte of a character, so errors is the name of
+ * the python error handler to use for that:
+ *   "replace" for text for people, that always can be printed
+ *   "surrogateescape" for names, as SWIG does for the strings it returns
+ */
+static PyObject *
+librdf_python_new_string(const char *string, const char *errors)
+{
+  if(!string)
+    return Py_BuildValue("");
+
+  return PyUnicode_DecodeUTF8(string, strlen(string), errors);
+}
+
+
+/*
  * calls a python function defined as:
  *   RDF.message(level, message, line, file, uri)
  * where first argument is the log leve, second is a (scalar) string
@@ -99,7 +117,11 @@ librdf_call_python_message(int code, int level, int facility,
      return 0;
  
   /* call the callback */
-  arglist = Py_BuildValue("(iiisiiiss)", code, level, facility, message, line, column, byte, file, uri);
+  arglist = Py_BuildValue("(iiiNiiiNN)", code, level, facility,
+                          librdf_python_new_string(message, "replace"),
+                          line, column, byte,
+                          librdf_python_new_string(file, "surrogateescape"),
+                          librdf_python_new_string(uri, "surrogateescape"));
   if(!arglist)
     return 0;
 
@@ -161,7 +183,9 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
     return 1;
 
   /* call the callback */
-  arglist = Py_BuildValue("(s)", librdf_uri_as_string(uri));
+  arglist = Py_BuildValue("(N)",
+                          librdf_python_new_string((const char*)librdf_uri_as_string(uri),
+                                                   "surrogateescape"));
   if(!arglist)
     return 1;
 
@@ -274,7 +298,7 @@ librdf_python_message_handler(int is_warning, const char *message)
      * Redland, so the message must not be stored where the %exception code
      * of another function would find it.
      */
-    PyErr_Warn(PyRedland_Warning, message);
+    PyErr_WarnFormat(PyRedland_Warning, 1, "%s", message);
     return 1;
   }
 

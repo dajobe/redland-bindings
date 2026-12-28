@@ -591,6 +591,82 @@ class RedlandCallbackCase(unittest.TestCase):
                     self.warning, self.base))
         self.assertEqual(calls, [self.base])
 
+    def testMessageNotUTF8(self):
+        # Raptor quotes the first byte only of the two that are the e acute
+        text = "<a> <b> \u00e9 ."
+        def parse_file(function):
+            # not NamedTemporaryFile, to have it closed when it is parsed
+            directory = tempfile.mkdtemp()
+            try:
+                path = os.path.join(directory, "test.ttl")
+                with open(path, "wb") as f:
+                    f.write(text.encode("utf-8"))
+                return function("file:" + path)
+            finally:
+                shutil.rmtree(directory)
+
+        for parse in (
+                lambda **args: TurtleParser().parse_string_into_model(
+                    Model(), text, self.base, **args),
+                lambda **args: parse_file(
+                    lambda uri: TurtleParser().parse_into_model(
+                        Model(), uri, **args)),
+                lambda **args: parse_file(
+                    lambda uri: Model().load(uri, name="turtle", **args))):
+            with self.assertRaises(RedlandError) as raised:
+                parse()
+            self.assertTrue("\ufffd" in raised.exception.value,
+                            ascii(raised.exception.value))
+
+            messages = []
+            def handler(*args):
+                messages.append(args[3])
+            self.assertFalse(parse(handler=handler))
+            self.assertTrue("\ufffd" in "".join(messages), ascii(messages))
+
+        with self.assertRaises(RedlandError):
+            list(TurtleParser().parse_string_as_stream(text, self.base))
+
+    def testMessageIsNotFormat(self):
+        messages = []
+        def handler(*args):
+            messages.append(args[3])
+        uri = "file:../data/%25s%25n.ttl"
+        TurtleParser().parse_into_model(Model(), uri, handler=handler)
+        self.assertTrue("%s%n" in messages[0], messages)
+        with self.assertRaises(RedlandError) as raised:
+            TurtleParser().parse_into_model(Model(), uri)
+        self.assertEqual(raised.exception.value, messages[0])
+
+    def testUriNotUTF8(self):
+        # A URI from a file can have any bytes and be used to parse again
+        directory = tempfile.mkdtemp()
+        try:
+            path = os.path.join(directory, "test.ttl")
+            with open(path, "wb") as f:
+                f.write(b"<file:/no-such-\xe9> <http://p/> <http://o/> .\n")
+            model = Model()
+            TurtleParser().parse_into_model(model, "file:" + path)
+        finally:
+            shutil.rmtree(directory)
+        uri = list(model.as_stream())[0].subject.uri
+        self.assertEqual(str(uri), "file:/no-such-\udce9")
+
+        filtered, messages = [], []
+        def accept(uri):
+            filtered.append(uri)
+            return False
+        def handler(*args):
+            messages.append(args[8])
+        parser = RDFXMLParser()
+        parser.set_uri_filter(accept)
+        self.assertFalse(parser.parse_into_model(model, uri,
+                                                 handler=handler))
+        self.assertEqual(filtered, [str(uri)])
+        self.assertFalse(TurtleParser().parse_string_into_model(model,
+                "<a> <b> .", uri, handler=handler))
+        self.assertEqual(messages[-1], str(uri))
+
     def testUriFilterException(self):
         for error in (ValueError, KeyboardInterrupt, RedlandError):
             calls = []
