@@ -45,6 +45,11 @@ my @cases=(
   ['making statements', 40000, sub { RDF::Redland::Statement->new }],
   ['getting the URI of a node', 40000, sub { $node->uri }],
   ['getting the object of a statement', 40000, sub { $statement->object }],
+  ['dying while making statements', 4000,
+   sub {
+     my $long=RDF::Redland::LiteralNode->new('x' x 2000);
+     eval { RDF::Redland::Statement->new($long, $node, []) };
+   }],
 );
 
 $|=1;

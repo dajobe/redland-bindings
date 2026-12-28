@@ -78,16 +78,21 @@ sub new ($;$$$) {
   my $self  = {};
 
   if(scalar(@args)==3) {
-    for (@args) {
-      next if !defined $_;
-      if(my $class=ref $_) {
-	$_=&RDF::Redland::Node::_ensure($_);
-	die "Cannot make a Node from an object of class $class\n"
-	  unless $_;
-      } else {
-	$_=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$_);
+    # Hold the new nodes in objects so that they are freed if this dies
+    my(@nodes)=();
+    for my $arg (@args) {
+      my $node=undef;
+      if(my $class=ref $arg) {
+        $node=&RDF::Redland::Node::_ensure($arg);
+        die "Cannot make a Node from an object of class $class\n"
+          unless $node;
+      } elsif(defined $arg) {
+        $node=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$arg);
       }
-    } # end for args
+      push(@nodes, RDF::Redland::Node->_new_from_object($node,1));
+    }
+    # The statement takes over the nodes
+    @args=map { $_ ? delete $_->{NODE} : undef } @nodes;
     $self->{STATEMENT}=&RDF::Redland::CORE::librdf_new_statement_from_nodes($RDF::Redland::World->{WORLD}, @args);
   } elsif (scalar(@args) == 1) {
     my $s=$args[0];
