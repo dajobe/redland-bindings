@@ -9,6 +9,7 @@ Redland.py
 Redland_wrap*
 _Redland.dll
 _Redland.so
+_Redland.*.so
 build
 dist
 lib
