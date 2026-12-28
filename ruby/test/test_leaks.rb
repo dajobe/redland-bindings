@@ -24,9 +24,10 @@ class TestLeaks < Test::Unit::TestCase
     freed = []
     context = @context.node
     names = [:librdf_new_node_from_node,:librdf_free_node,
-             :librdf_parser_parse_as_stream,:librdf_free_stream]
+             :librdf_parser_parse_as_stream,
+             :librdf_parser_parse_string_as_stream,:librdf_free_stream]
     originals = names.map{|name| Redland.method(name)}
-    new_node,free_node,new_stream,free_stream = originals
+    new_node,free_node,new_stream,new_string_stream,free_stream = originals
     Redland.define_singleton_method(:librdf_new_node_from_node) do |node|
       copy = new_node.call(node)
       made << copy if node.equal?(context)
@@ -36,10 +37,12 @@ class TestLeaks < Test::Unit::TestCase
       freed << node
       free_node.call(node)
     end
-    Redland.define_singleton_method(:librdf_parser_parse_as_stream) do |*args|
-      stream = new_stream.call(*args)
-      made << stream if stream
-      stream
+    [new_stream,new_string_stream].each do |method|
+      Redland.define_singleton_method(method.name) do |*args|
+        stream = method.call(*args)
+        made << stream if stream
+        stream
+      end
     end
     Redland.define_singleton_method(:librdf_free_stream) do |stream|
       freed << stream
@@ -88,6 +91,9 @@ class TestLeaks < Test::Unit::TestCase
     parser = Parser.ntriples
     assert_freed(1){ parser.parse_into_model(@model,ONE_NT,nil,@context) }
     assert_equal([@context],@model.contexts)
+    string = File.read(File.expand_path('one.nt',File.dirname(__FILE__)))
+    assert_freed(1){ parser.parse_string_into_model(@model,string,P,@context) }
+    assert_freed(0){ parser.parse_into_model(@model,ONE_NT+'.missing',nil,@context) }
   end
 
   # The node is also freed when the call does not return
@@ -105,7 +111,8 @@ class TestLeaks < Test::Unit::TestCase
      proc{ @model.delete_context('text') },
      proc{ @model.as_stream('text') },
      proc{ @model.find(S,nil,nil,'text') },
-     proc{ Parser.ntriples.parse_into_model(@model,ONE_NT,nil,'text') }].each do |call|
+     proc{ Parser.ntriples.parse_into_model(@model,ONE_NT,nil,'text') },
+     proc{ Parser.ntriples.parse_string_into_model(@model,'',P,'text') }].each do |call|
       error = assert_raise(RedlandError){ call.call }
       assert_equal('Cannot make a Node from an object of String',error.message)
     end

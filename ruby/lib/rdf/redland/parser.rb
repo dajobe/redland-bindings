@@ -108,18 +108,32 @@ module Redland
           print "caught error"+ err
         end
       else #context
-        Node.with_context(context) do |node|
-          my_stream = Redland::librdf_parser_parse_as_stream(@parser,uri.uri,base_uri.uri)
-          begin
-            Redland.librdf_model_context_add_statements(model.model,node,my_stream)
-          ensure
-            Redland.librdf_free_stream(my_stream) if my_stream
-          end
+        add_with_context(model,context) do
+          Redland::librdf_parser_parse_as_stream(@parser,uri.uri,base_uri.uri)
         end
-        #self.parse_as_stream(uri,base_uri){|s| model.add_statement(s,context)}
       end
 
     end
+
+    # Add the statements of the librdf stream that the block makes to model
+    # with the given context, and free the stream.  Returns 0 on success like
+    # librdf functions do, and non-0 on failure or if there is no stream.
+    def add_with_context(model,context)
+      Node.with_context(context) do |node|
+        my_stream = yield
+        if my_stream
+          begin
+            Redland.librdf_model_context_add_statements(model.model,node,my_stream)
+          ensure
+            Redland.librdf_free_stream(my_stream)
+          end
+        else
+          1
+        end
+      end
+    end
+
+    private :add_with_context
 
     # Parse the syntax in string with required base Uri
     # base_uri
@@ -128,7 +142,7 @@ module Redland
     # if block given.  Returns nil on failure.
     def parse_string_as_stream(string,base_uri)
       if base_uri.class == String then base_uri = Uri.new(base_uri) end
-      if not base_uri then raise RedlandError("A base URI is required when parsing a string") end
+      if not base_uri then raise RedlandError.new("A base URI is required when parsing a string") end
       my_stream = Redland::librdf_parser_parse_string_as_stream(@parser,string,base_uri.uri)
       return nil if !my_stream
       stream = Stream.new(my_stream,self)
@@ -141,7 +155,8 @@ module Redland
 
     # Parse the syntax in String string with required Uri
     # base_uri into Model model.
-    # if context is given then the context information is stored as well
+    # if context is given then the context information is stored as well.
+    # Returns true on success
     #
     # NOTE: The order of the arguments to this method is different from the C API and other language bindings.
     def parse_string_into_model(model,string,base_uri=nil,context=@context)
@@ -150,7 +165,10 @@ module Redland
       if not context
         return (Redland::librdf_parser_parse_string_into_model(@parser,string,base_uri.uri,model.model)== 0)
       else
-        self.parse_string_as_stream(string,base_uri.uri){|s| model.add_statement(s,context)}
+        status = add_with_context(model,context) do
+          Redland::librdf_parser_parse_string_as_stream(@parser,string,base_uri.uri)
+        end
+        return (status == 0)
       end        
     end
 

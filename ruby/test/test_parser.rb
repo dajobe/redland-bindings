@@ -140,6 +140,46 @@ TRIPLES
     check_foaf_model(model)
   end
 
+  def test_parse_string_into_model_with_context()
+    model = Model.new(HashStore.new('memory','thestore'))
+    context = Uri.new('http://www.faa.gov')
+    parser = Parser.ntriples()
+    assert(parser.parse_string_into_model(model,@data_triples_string,'http://xml.com',context))
+    check_foaf_model(model)
+    assert_equal([Node.new(context)],model.contexts)
+    assert_equal(20,model.triples(context).size)
+    # Without one, the context that the parser has is used
+    parser.context = Node.new(Uri.new('http://example.org/other'))
+    assert(parser.parse_string_into_model(model,@data_triples_string,Uri.new('http://xml.com')))
+    assert_equal(2,model.contexts.size)
+  end
+
+  def test_string_needs_base_uri()
+    parser = Parser.ntriples()
+    assert_raise(RedlandError){ parser.parse_string_into_model(Model.new,'') }
+    assert_raise(RedlandError){ parser.parse_string_as_stream('',nil) }
+  end
+
+  # librdf returns no stream for a file that is missing.  Using it made librdf
+  # print an assertion failure, so check that nothing is called with it.
+  def test_missing_file_with_context()
+    model = Model.new(HashStore.new('memory','thestore'))
+    name = :librdf_model_context_add_statements
+    original = Redland.method(name)
+    called = false
+    Redland.define_singleton_method(name){|*args| called = true; original.call(*args)}
+    begin
+      parser = Parser.ntriples()
+      status = parser.parse_into_model(model,'file:./missing.nt',nil,Uri.new('http://www.faa.gov'))
+      assert_not_equal(0,status)
+      assert_not_equal(0,parser.parse_into_model(model,'file:./missing.nt'))
+    ensure
+      Redland.define_singleton_method(name,original)
+    end
+    assert(!called)
+    assert_equal(0,model.size)
+  end
+
   def test_parse_string_as_stream
     model = Model.new()
     parser = Parser.new()
