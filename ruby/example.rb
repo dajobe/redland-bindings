@@ -28,7 +28,7 @@ require 'rdf/redland'
 uri_string=ARGV[0]
 parser_name=ARGV[1]
 
-storage=Redland::TripleStore.new("hashes", "test", "new='yes',hash-type='bdb',dir='.'")
+storage=Redland::TripleStore.new("hashes", "test", "hash-type='memory'")
 raise "Failed to create RDF storage" if !storage
 
 

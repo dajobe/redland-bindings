@@ -28,7 +28,7 @@ test_statement.rb test_store.rb test_uri.rb test_query.rb \
 test_finalizers.rb test_encoding.rb
 
 EXTRA_DIST=\
-$(RUBY_TEST_FILES) README ical.rdf triples.rdf one.nt
+$(RUBY_TEST_FILES) test_helper.rb README ical.rdf triples.rdf one.nt
 
 
 CLEANFILES=\

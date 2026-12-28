@@ -1,5 +1,6 @@
 require 'test/unit'
 require 'rdf/redland'
+require_relative 'test_helper'
 
 include Redland
 
@@ -21,6 +22,8 @@ class TestStorage < Test::Unit::TestCase
 end
 
 class TestHash < Test::Unit::TestCase
+  include TestHelper
+
   def test_initialize
     store = HashStore.new()
     assert_instance_of(HashStore, store)
@@ -32,6 +35,7 @@ class TestHash < Test::Unit::TestCase
   end
 
   def test_bdb_hash
+    need_bdb
     store = HashStore.new('bdb','thestore')
     
   end

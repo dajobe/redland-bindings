@@ -88,7 +88,7 @@ TRIPLES
   end
 
   def test_parser_with_contexts()
-    store = HashStore.new('bdb','thestore')
+    store = HashStore.new('memory','thestore')
     model = Model.new(store)
     context = Node.new(Uri.new('http://www.faa.gov'))
     parser = Parser.new()

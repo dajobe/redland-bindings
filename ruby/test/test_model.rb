@@ -67,7 +67,7 @@ class TestModel < Test::Unit::TestCase
   
 
   def testcontext()
-    store = HashStore.new('bdb','thestore')
+    store = HashStore.new('memory','thestore')
     model = Model.new(store)
     model.add_statement(Statement.new(Uri.new('http://example.org/dom'),Uri.new('http://example.org/project'),'10892'),Node.new(Uri.new('http://example.org/mycontext/dom')))
     model.add(Uri.new('http://example.org/dom'),Uri.new('http://example.org/name'),'Dominic',Uri.new('http://example.org/mycontext/dom'))

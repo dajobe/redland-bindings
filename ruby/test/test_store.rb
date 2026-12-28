@@ -1,8 +1,10 @@
 require 'rdf/redland'
 require 'test/unit'
+require_relative 'test_helper'
 
 class TestStore < Test::Unit::TestCase
   include Redland
+  include TestHelper
 
   def test_hash_store()
     store = HashStore.new()
@@ -12,7 +14,14 @@ class TestStore < Test::Unit::TestCase
     store = nil
   end
 
+  # need_bdb omits tests, so check that it can tell what librdf has
+  def test_hash_type()
+    assert(hash_type?('memory'))
+    assert(!hash_type?('bogus'))
+  end
+
   def test_hash_bdb()
+    need_bdb
     store = HashStore.new('bdb','mystore')
     assert_equal('bdb',store.hash_type)
     model = Model.new(store)
@@ -36,7 +45,7 @@ class TestStore < Test::Unit::TestCase
   end
 
   def test_read_store()
-    store = HashStore.new('bdb','thestore')
+    store = HashStore.new('memory','thestore')
     model = Model.new(store)
     parser = Parser.new(name="ntriples",mime_type=nil)
     parser.parse_into_model(model,"file:./one.nt")

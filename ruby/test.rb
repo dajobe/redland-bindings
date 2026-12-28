@@ -32,7 +32,7 @@ parser_name=ARGV[1]
 world=Redland::librdf_new_world
 Redland::librdf_world_open world
 
-storage=Redland::librdf_new_storage world, "hashes", "test", "new='yes',hash-type='bdb',dir='.'"
+storage=Redland::librdf_new_storage world, "hashes", "test", "hash-type='memory'"
 raise "Failed to create RDF storage" if !storage
 
 
