@@ -124,6 +124,39 @@ puts 'done'
 EOS
   end
 
+  # Every blank node made by Node.anon or Node#bnode is freed, and only once.
+  # Ruby may miss a few.
+  def test_blank_nodes_are_freed()
+    run_script(<<'EOS')
+$made = []
+$freed = []
+new_node = Redland.method(:librdf_new_node_from_blank_identifier)
+free_node = Redland.method(:librdf_free_node)
+Redland.define_singleton_method(:librdf_new_node_from_blank_identifier) do |*args|
+  node = new_node.call(*args)
+  $made << node.object_id
+  node
+end
+Redland.define_singleton_method(:librdf_free_node) do |node|
+  $freed << node.object_id
+  free_node.call(node)
+end
+200.times do |i|
+  Node.anon("anon#{i}")
+  node = Node.new('text')
+  node.bnode("first#{i}")
+  node.bnode("second#{i}")
+  raise "node is #{node}" if node.blank_identifier != "second#{i}"
+end
+3.times{ GC.start }
+missed = ($made - $freed).size
+raise "made #{$made.size} nodes" if $made.size != 600
+raise "#{missed} nodes not freed" if missed > 50
+raise "a node was freed twice" if $freed.uniq.size != $freed.size
+puts 'done'
+EOS
+  end
+
   # The models on one store share its statements, also after one has gone
   def test_models_on_one_store()
     ['MemoryStore.new','HashStore.new'].each do |store|

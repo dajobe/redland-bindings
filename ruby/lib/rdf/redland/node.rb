@@ -72,7 +72,11 @@ module Redland
 
     # Sets this node's value to a blank node with the specified ID (?? confirm)
     def bnode(id=nil)
-      @node = Redland.librdf_new_node_from_blank_identifier($world.world,id)
+      node = Redland.librdf_new_node_from_blank_identifier($world.world,id)
+      raise RedlandError.new("Node construction failed") if not node
+      # The finalizer defined for the previous librdf node still frees that one
+      ObjectSpace.define_finalizer(self,Node.create_finalizer(node))
+      @node = node
     end
 
     # You shouldn't use this. Used internally for cleanup.
