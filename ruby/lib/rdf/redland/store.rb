@@ -6,6 +6,9 @@ module Redland
   class TripleStore
     attr_accessor :store_type, :store
 
+    # You shouldn't use this. Used internally for cleanup.
+    attr_reader :handle
+
     # Creates a store with the given type, name, and options
     def initialize(store_type='memory',name='',options='')
       case store_type
@@ -26,14 +29,15 @@ module Redland
         raise RedlandError.new("Creating Storage Failed")
       end
 
-      ObjectSpace.define_finalizer(self,TripleStore.create_finalizer(@store))
+      @handle = StorageHandle.new(@store)
+      ObjectSpace.define_finalizer(self,TripleStore.create_finalizer(@handle))
     end
 
     # You shouldn't use this. Used internally for cleanup.
-    def TripleStore.create_finalizer(store)
+    def TripleStore.create_finalizer(handle)
       proc {|id| # "Finalizer on #{id}"
         #$log_final.info "closing store"
-        Redland::librdf_free_storage(store) if store
+        handle.release
       }
     end
 
@@ -99,7 +103,7 @@ module Redland
   class HashOpen < TripleStore
 
     def initialize(name)
-      @store = Redland::librdf_new_storage $world.world, "hashes",name, "new='no',hash-type='bdb',dir='.'"
+      super("hashes",name,"new='no',hash-type='bdb',dir='.'")
     end
 
   end

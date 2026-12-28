@@ -124,6 +124,79 @@ puts 'done'
 EOS
   end
 
+  # The models on one store share its statements, also after one has gone
+  def test_models_on_one_store()
+    ['MemoryStore.new','HashStore.new'].each do |store|
+      run_script(<<EOS)
+store = #{store}
+20.times do |i|
+  first = Model.new(store)
+  second = Model.new(store)
+  first.add(S,P,"first \#{i}")
+  second.add(S,P,"second \#{i}")
+  raise "sizes \#{first.size} and \#{second.size}" if first.size != second.size
+  GC.start
+end
+model = Model.new(store)
+raise "size \#{model.size}" if model.size != 40
+stream = model.as_stream
+store = model = nil
+GC.start
+count = 0
+while not stream.end?
+  count += 1 if stream.current
+  stream.next
+end
+raise "read \#{count} statements" if count != 40
+puts 'done'
+EOS
+    end
+  end
+
+  # Models on one store are still referenced at exit, with or without it
+  def test_exit_with_models_on_one_store()
+    run_script(<<'EOS')
+$keep = []
+20.times do |i|
+  store = MemoryStore.new
+  models = [Model.new(store),Model.new(store)]
+  models[0].add(S,P,'value')
+  $keep << models << models[1].as_stream
+  $keep << store if i.odd?
+end
+puts 'done'
+EOS
+  end
+
+  # A storage is freed once, after the librdf model on it
+  def test_storage_handle_order()
+    freed = []
+    originals = [:librdf_new_model,:librdf_free_model,:librdf_free_storage].map do |name|
+      [name,Redland.method(name)]
+    end
+    Redland.define_singleton_method(:librdf_new_model){|world,storage,options| 'model'}
+    Redland.define_singleton_method(:librdf_free_model){|model| freed << model}
+    Redland.define_singleton_method(:librdf_free_storage){|storage| freed << storage}
+    Redland.define_singleton_method(:test_free){|object| freed << object}
+    storage = StorageHandle.new('storage')
+    assert_equal('model',storage.model)
+    assert_same(storage.model,storage.model)
+    storage.retain
+    stream = LibrdfHandle.new('stream',:test_free,storage)
+    storage.release
+    storage.release
+    assert_equal([],freed)
+    stream.release
+    assert_equal(['stream','model','storage'],freed)
+
+    freed.clear
+    StorageHandle.new('unused').release
+    assert_equal(['unused'],freed)
+  ensure
+    originals.each{|name,method| Redland.define_singleton_method(name,method)}
+    Redland.singleton_class.send(:remove_method,:test_free)
+  end
+
   # An object is freed once, after everything that was made from it
   def test_handle_order()
     freed = []

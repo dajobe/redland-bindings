@@ -17,14 +17,22 @@ module Redland
     
     # Constructor - takes an optional argument store, which should 
     # be one of the storage classes (all derived from TripleStore)
+    #
+    # Several models can be made on one store.  They share the same
+    # statements, which are kept for as long as the store object or any
+    # of its models exists.
     def initialize(store=nil)
       @statements = []
       store = MemoryStore.new() if not store
-      @model = Redland.librdf_new_model($world.world,store.store,"")
+      handle = store.handle
+      raise RedlandError.new("Creating new Model failed, the store has no storage") if not handle
+      # The handle of the store frees the librdf model that its models share
+      @model = handle.model
       raise RedlandError.new("Creating new Model failed") if not @model
       @store = store
-      @handle = LibrdfHandle.new(@model,:librdf_free_model)
-      ObjectSpace.define_finalizer(self,Model.create_finalizer(@handle))
+      @handle = handle
+      handle.retain
+      ObjectSpace.define_finalizer(self,Model.create_finalizer(handle))
     end
 
     # You shouldn't use this. Used internally for cleanup.

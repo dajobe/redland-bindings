@@ -33,8 +33,48 @@ module Redland
       # Test the result of the assignment, not @users: another finalizer
       # may run and change that in between
       return if (@users -= 1) != 0
-      Redland.send(@free,@object)
+      free
       @owner.release if @owner
+    end
+
+    private
+
+    # Free the object
+    def free
+      Redland.send(@free,@object)
+    end
+
+  end
+
+  # Counts the users of a librdf storage and holds the one librdf model on
+  # it.  You shouldn't use this.  Used internally for cleanup.
+  #
+  # A librdf storage is opened when a librdf model is made on it and closed
+  # when that is freed.  librdf does not count these, so a second model
+  # reopens the storage and the first one freed closes it for both.  Closing
+  # loses what a memory store holds.  So all the Model objects of a store use
+  # one librdf model, which is freed with the storage when the store, its
+  # models and everything made from them have gone.
+  class StorageHandle < LibrdfHandle
+
+    # storage - the librdf storage
+    def initialize(storage)
+      super(storage,:librdf_free_storage)
+      @model = nil
+    end
+
+    # Return the librdf model on the storage, making it the first time
+    def model
+      @model ||= Redland.librdf_new_model($world.world,@object,"")
+    end
+
+    private
+
+    # Free the librdf model and then the storage
+    def free
+      Redland.librdf_free_model(@model) if @model
+      @model = nil
+      super
     end
 
   end
