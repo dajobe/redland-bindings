@@ -61,6 +61,14 @@
     SWIG_PHP_Error(E_ERROR, "NULL value in argument $argnum of $symname");
 %}
 
+/* No query language in librdf can copy a query.  Before 1.0.18
+ * librdf_new_query_from_query, the only function with an argument of this
+ * name, ended the program when asked to.  Later versions return NULL. */
+%typemap(check) librdf_query* old_query %{
+  if(librdf_version_decimal < 10018)
+    SWIG_PHP_Error(E_ERROR, "$symname is not supported by this version of librdf");
+%}
+
 /* Most librdf functions crash or fail when given a NULL world but these
  * two allow it */
 %typemap(check) librdf_world* %{

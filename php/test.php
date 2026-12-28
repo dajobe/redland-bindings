@@ -280,6 +280,22 @@ if ($results !== null)
 check($count === 1, 'query returned 1 result');
 $results=null;
 
+/* Copying a query is an exception before librdf 1.0.18, which would end PHP,
+ * and after that returns null unless librdf learns how to do it */
+$message='';
+$copy=null;
+try {
+  $copy=librdf_new_query_from_query($query);
+} catch (Throwable $e) {
+  $message=$e->getMessage();
+}
+if(librdf_version_decimal_get() < 10018)
+  check(strpos($message, 'not supported by this version') !== false,
+        'copying a query is rejected');
+else
+  check($copy === null || is_object($copy), 'copying a query returns');
+$copy=null;
+
 print "\nExecuting query again\n";
 $results=librdf_model_query_execute($model, $query);
 if ($results !== null) {
