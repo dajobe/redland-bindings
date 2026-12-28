@@ -8,6 +8,7 @@ class TestLeaks < Test::Unit::TestCase
 
   S = Uri.new('http://example.org/s')
   P = Uri.new('http://example.org/p')
+  ONE_NT = 'file:'+File.expand_path('one.nt',File.dirname(__FILE__))
 
   def setup
     @context = Node.new(Uri.new('http://example.org/context'))
@@ -83,6 +84,12 @@ class TestLeaks < Test::Unit::TestCase
     assert_equal([@statement],found)
   end
 
+  def test_parse()
+    parser = Parser.ntriples
+    assert_freed(1){ parser.parse_into_model(@model,ONE_NT,nil,@context) }
+    assert_equal([@context],@model.contexts)
+  end
+
   # The node is also freed when the call does not return
   def test_exception()
     assert_freed do
@@ -97,7 +104,8 @@ class TestLeaks < Test::Unit::TestCase
      proc{ @model.delete_statement(@statement,'text') },
      proc{ @model.delete_context('text') },
      proc{ @model.as_stream('text') },
-     proc{ @model.find(S,nil,nil,'text') }].each do |call|
+     proc{ @model.find(S,nil,nil,'text') },
+     proc{ Parser.ntriples.parse_into_model(@model,ONE_NT,nil,'text') }].each do |call|
       error = assert_raise(RedlandError){ call.call }
       assert_equal('Cannot make a Node from an object of String',error.message)
     end

@@ -105,10 +105,14 @@ module Redland
           print "caught error"+ err
         end
       else #context
-        raise RedlandError.new("Cannot make a Node from an object of #{context.class}") if not context
-        context = Node.ensure(context)
-        my_stream = Redland::librdf_parser_parse_as_stream(@parser,uri.uri,base_uri.uri)
-        Redland.librdf_model_context_add_statements(model.model,context,my_stream)
+        Node.with_context(context) do |node|
+          my_stream = Redland::librdf_parser_parse_as_stream(@parser,uri.uri,base_uri.uri)
+          begin
+            Redland.librdf_model_context_add_statements(model.model,node,my_stream)
+          ensure
+            Redland.librdf_free_stream(my_stream) if my_stream
+          end
+        end
         #self.parse_as_stream(uri,base_uri){|s| model.add_statement(s,context)}
       end
 
