@@ -155,6 +155,15 @@ Lua 5.1 then <code>--with-lua</code> builds for Lua 5.1, even if
 there are no development files for its version.  The Lua interface has been
 tested with Lua 5.1 and 5.4.</p></dd>
 
+<dt><code>--with-lua-install-dir</code>=<em>DIR</em><br /></dt>
+<dd><p>
+Set the directory to install the Lua module <code>redland.so</code>.
+The default value is 'auto' which will use the directory for C modules
+that <code>pkg-config</code> gives for the version of Lua in use, such as
+<code>/usr/lib64/lua/5.4</code>.  Like the other language interfaces, this
+does not depend on <code>--prefix</code>.
+</p></dd>
+
 <dt><code>--with-perl-makemaker-args</code>=<em>ARGS</em><br /></dt>
 <dd><p>Set the arguments for the Perl
 <a href="http://perldoc.perl.org/ExtUtils/MakeMaker.html">ExtUtils::MakeMaker</a>

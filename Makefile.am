@@ -46,7 +46,8 @@ AM_DISTCHECK_CONFIGURE_FLAGS=\
 --with-perl-makemaker-args="INSTALL_BASE=$$dc_install_base NO_PERLLOCAL=1" \
 PYTHON_LIB="$$dc_install_base/lib/python" \
 --with-ruby-install-dir="$$dc_install_base/lib/ruby" \
---with-ruby-arch-install-dir="$$dc_install_base/lib/ruby/arch"
+--with-ruby-arch-install-dir="$$dc_install_base/lib/ruby/arch" \
+--with-lua-install-dir="$$dc_install_base/lib/lua"
 
 
 if MAINTAINER_MODE

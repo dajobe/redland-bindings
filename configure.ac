@@ -132,9 +132,12 @@ if test "X$with_lua" != Xno ; then
 fi
 AC_MSG_RESULT($with_lua)
 
+AC_ARG_WITH(lua-install-dir, [  --with-lua-install-dir=DIR Set Lua module install directory (default 'auto')], lua_install_dir="$withval", lua_install_dir="auto")
+
 LUA_VERSION=
 LUA_CFLAGS=
 LUA_LDFLAGS=
+LUA_INSTALLDIR=
 if test "X$with_lua" = Xyes; then
   AC_MSG_CHECKING(LUA Version)
   if test "X$PKG_CONFIG" = X; then
@@ -171,9 +174,28 @@ if test "X$with_lua" = Xyes; then
   LUA_CFLAGS=`$PKG_CONFIG $LUA_PKGCONFIG --cflags`
   LUA_LDFLAGS=`$PKG_CONFIG $LUA_PKGCONFIG --libs`
   AC_MSG_RESULT($LUA_VERSION from pkg-config $LUA_PKGCONFIG for $LUA)
+
+  AC_MSG_CHECKING(Lua installation dir)
+  if test "X$lua_install_dir" != "Xauto"; then
+    LUA_INSTALLDIR=$lua_install_dir
+    AC_MSG_RESULT($LUA_INSTALLDIR from user)
+  else
+    LUA_INSTALLDIR=`$PKG_CONFIG $LUA_PKGCONFIG --variable=INSTALL_CMOD`
+    if test "X$LUA_INSTALLDIR" = X; then
+      # Fedora does not set INSTALL_CMOD
+      lua_libdir=`$PKG_CONFIG $LUA_PKGCONFIG --variable=libdir`
+      if test "X$lua_libdir" = X; then
+        AC_MSG_RESULT(unknown)
+        AC_MSG_ERROR(pkg-config $LUA_PKGCONFIG does not say where Lua modules are installed - use --with-lua-install-dir=DIR to set the directory)
+      fi
+      LUA_INSTALLDIR=$lua_libdir/lua/$lua_api_version
+    fi
+    AC_MSG_RESULT($LUA_INSTALLDIR from pkg-config $LUA_PKGCONFIG)
+  fi
 fi
 AC_SUBST(LUA_CFLAGS)
 AC_SUBST(LUA_LDFLAGS)
+AC_SUBST(LUA_INSTALLDIR)
 
 if test "X$LUA_VERSION" != X; then
   languages_available="$languages_available lua($LUA_VERSION)"
