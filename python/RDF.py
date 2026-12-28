@@ -2458,23 +2458,29 @@ class Serializer(_Wrapper):
   # TODO: features could usefully be implemented as a collection
 
   def get_feature(self, uri):
-    """Return the value of Serializer feature URI uri"""
+    """Return the Node value of Serializer feature URI uri or None if there
+    is no such feature."""
     if not isinstance(uri, Uri):
       if isinstance(uri, str):
         uri = Uri(string=uri)
       else:
         raise TypeError("uri must be string or RDF.Uri")
 
-    return Redland.librdf_serializer_get_feature(self._serializer,uri._reduri)
+    value=Redland.librdf_serializer_get_feature(self._serializer,uri._reduri)
+    if value is None:
+      return None
+    return Node(from_object=value, do_not_copy=1)
 
   def set_feature(self, uri, value):
-    """Set the value of Serializer feature URI uri."""
+    """Set the value of Serializer feature URI uri, a Node or a string."""
     if not isinstance(uri, Uri):
       if isinstance(uri, str):
         uri = Uri(string=uri)
       else:
         raise TypeError("uri must be string or RDF.Uri")
-    Redland.librdf_serializer_set_feature(self._serializer,uri._reduri,value)
+    if not isinstance(value, Node):
+      value=Node(literal=value)
+    Redland.librdf_serializer_set_feature(self._serializer,uri._reduri,value._node)
 
   def set_namespace(self, prefix, uri):
     """Set a namespace prefix and URI for the Serializer to use."""

@@ -804,6 +804,32 @@ class RedlandCallbackCase(unittest.TestCase):
             self.assertEqual(model.size(), size, repr(result))
 
 
+class RedlandFeaturesCase(unittest.TestCase):
+    prefix = "http://feature.librdf.org/raptor-"
+
+    def testSerializerFeatures(self):
+        for name in (self.prefix + "xmlDeclaration",
+                     Uri(self.prefix + "xmlDeclaration")):
+            for value, declared in (("0", False), (Node("0"), False),
+                                    ("1", True), (Node("1"), True)):
+                serializer = RDFXMLSerializer()
+                feature = serializer.get_feature(name)
+                self.assertTrue(isinstance(feature, Node))
+                self.assertEqual(feature, Node("1"))
+                serializer.set_feature(name, value)
+                self.assertEqual(serializer.get_feature(name), Node(value))
+                string = serializer.serialize_model_to_string(Model())
+                self.assertEqual(string.startswith("<?xml "), declared)
+
+    def testSerializerFeatureErrors(self):
+        serializer = Serializer()
+        self.assertTrue(serializer.get_feature("http://bad/") is None)
+        self.assertRaises(TypeError, serializer.get_feature, None)
+        self.assertRaises(TypeError, serializer.set_feature, None, "1")
+        self.assertRaises(TypeError, serializer.set_feature,
+                          self.prefix + "xmlDeclaration", object())
+
+
 class RedlandLifetimeCase(unittest.TestCase):
     # Code run before each program: expressions for one object of each class
     prelude = """
