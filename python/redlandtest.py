@@ -475,9 +475,14 @@ for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
             self.assertTrue(isinstance(new, NS))
             self.assertEqual(new.name, node)
 
+    # Expressions for storages that need no files
+    storages = ["RDF.MemoryStorage()",
+                "RDF.HashStorage('h', options=\"hash-type='memory'\")",
+                "RDF.Storage(storage_name='trees', name='', "
+                "options_string='')"]
+
     def testModelsOnOneStorage(self):
-        for storage in ("RDF.MemoryStorage()",
-                        "RDF.HashStorage('h', options=\"hash-type='memory'\")"):
+        for storage in self.storages:
             for first, second in (("m1", "m2"), ("m2", "m1")):
                 self.run_program("""
 storage = %s
@@ -504,6 +509,32 @@ assert m.size() == 3
 del m, storage
 """)
 
+    def testStorageKeptWithoutModel(self):
+        # A storage is closed when its librdf model is freed, which empties
+        # a memory storage and leaves others unusable or without their data
+        for storage in self.storages:
+            self.run_program("""
+try:
+    storage = %s
+except RDF.RedlandError:
+    sys.exit(0)
+m = model(storage)
+del m
+gc.collect()
+m = RDF.Model(storage)
+assert len(list(m.as_stream())) == 3
+m.append(RDF.Statement(uri("s"), uri("p"), "more"))
+stream = m.as_stream()
+del m
+gc.collect()
+m = RDF.Model(storage)
+del storage
+gc.collect()
+assert len(list(stream)) == 4
+assert len(list(m.as_stream())) == 4
+del stream, m
+""" % storage)
+
     def testModelKeptByQuery(self):
         # The librdf query uses the model until it is executed again
         storage = MemoryStorage()
@@ -518,8 +549,9 @@ del m, storage
         del model
         other = Model()
         self.assertFalse(query.execute(other).get_boolean())
+        # The storage keeps its statements while it has no Model
         model = Model(storage)
-        self.assertEqual(model.size(), 0)
+        self.assertEqual(model.size(), 1)
 
     def testExitWithLiveObjects(self):
         for item in self.values + self.others:
@@ -559,15 +591,17 @@ assert len(freed) == 1
         self.run_program("""
 import itertools
 freed = []
-def record(cls, name):
+def record(cls, name, freeing=None):
     free = getattr(cls, name)
     def method(self, object):
-        freed.append(cls.__name__)
+        freed.append(freeing or cls.__name__)
         free(object)
     setattr(cls, name, method)
-for cls in (RDF.Storage, RDF.Iterator, RDF.Stream, RDF.QueryResults):
+for cls in (RDF.Iterator, RDF.Stream, RDF.QueryResults):
     record(cls, "_free")
-record(RDF.Model, "_free_model")
+# A Storage frees the librdf model that its Models share
+record(RDF.Storage, "_free_model", "Model")
+record(RDF.Storage, "_free_storage")
 record(RDF.Query, "_free_query")
 
 def objects():

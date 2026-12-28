@@ -725,14 +725,17 @@ Copy an existing model m1, copying the underlying Storage of m1
   m2 = RDF.Model(model = m1)
 
 Several Models can be created on one Storage.  They share the same
-statements.
+statements, which are kept for as long as the Storage object or any
+of its Models exists.  The Storage is closed after that, so use
+sync() to save a persistent Storage sooner.  The options of the
+first Model made on a Storage apply to all of them.
 
 Create a model using an in-memory storage.
 
   m3 = RDF.Model()
     """
     global _world
-    global _debug    
+    global _debug
     if _debug:
       print("Creating RDF.Model args=",args)
     self._model=None
@@ -745,7 +748,8 @@ Create a model using an in-memory storage.
 
     if storage._model is not None and not copying:
       # A librdf storage can only be opened by one librdf model at a
-      # time, so all the Models of a Storage share that one.
+      # time, and closing it can lose what it holds, so all the Models
+      # of a Storage share one librdf model that the Storage frees.
       self._model=storage._model
     elif 'options_string' in args:
       self._model=Redland.librdf_new_model(_world._world, storage._storage,
@@ -767,7 +771,6 @@ Create a model using an in-memory storage.
       self._storage=storage
       if not copying:
         storage._model=self._model
-        storage._model_users+=1
       self._own(self._model, storage)
 
   def __iter__(self):
@@ -781,13 +784,10 @@ Create a model using an in-memory storage.
       self._release()
 
   def _free(self, model):
-    storage = self._storage
-    if model is storage._model:
-      storage._model_users-=1
-      if storage._model_users > 0:
-        return
-      storage._model=None
-    self._free_model(model)
+    # The librdf model shared by the Models of a Storage is freed by the
+    # Storage
+    if model is not self._storage._model:
+      self._free_model(model)
 
   def __len__(self):
     s = self.size()
@@ -1515,12 +1515,12 @@ class Storage(_Wrapper):
 
   """
 
-  # The librdf model that has this storage open, and the number of Model
-  # objects using it.
+  # The librdf model that has this storage open, made for the first Model
+  # and shared by the others.
   _model = None
-  _model_users = 0
 
-  _free = staticmethod(_Redland.librdf_free_storage)
+  _free_model = staticmethod(_Redland.librdf_free_model)
+  _free_storage = staticmethod(_Redland.librdf_free_storage)
 
   def __init__(self, **args):
     """Create an RDF Storage (constructor).
@@ -1626,6 +1626,14 @@ and Hash storage:
       print("Destroying RDF.Storage")
     if self._storage:
       self._release()
+
+  def _free(self, storage):
+    # The Models are users of this object, so none is left
+    model = self._model
+    if model is not None:
+      self._model=None
+      self._free_model(model)
+    self._free_storage(storage)
 
 # end class Storage
 
