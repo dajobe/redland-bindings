@@ -100,6 +100,16 @@ for my $case (['image', 'http://example.org/image.png'],
   result(!@list, "missing $method in list context gave '@list'");
 }
 
+# Copying a node
+my($original)=$rss->channels;
+my $copy=eval { $original->clone };
+result(ref($copy) eq 'RDF::Redland::RSS::Node' && $copy->equals($original),
+       "copying a RSS node failed $@");
+undef $original;
+my $title=eval { $copy->title->literal_value };
+result(defined $title && $title eq 'News & views',
+       "title of a copied RSS node was not found $@");
+
 print "1..$test\n";
 
 exit 0;

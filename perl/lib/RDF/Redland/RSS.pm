@@ -606,6 +606,15 @@ sub DESTROY ($) {
 }
 
 
+# The copy needs the model to find its properties
+sub clone ($) {
+  my $self=shift;
+  my $copy=$self->SUPER::clone();
+  $copy->{MODEL}=$self->{MODEL} if $copy;
+  return $copy;
+}
+
+
 sub _find_targets_by_predicate ($$) {
   my($self,$uri_string)=@_;
   warn "RDF::Redland::RSS::_find_targets_by_predicate from $self with predicate $uri_string\n" if $RDF::Redland::Debug;
