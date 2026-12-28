@@ -164,17 +164,17 @@ module Redland
       end
     end
 
-    # Remove the statement made of the triples (s,p,o) with the optional context Node
+    # Remove the statement made of the triples (s,p,o) with the optional context Node.
+    # Any of s, p and o can be nil, which removes all the statements that match
     def delete(s,p,o,context=nil)
       if [s,p,o].all? { |e| e }
         statement = Statement.new(s,p,o)
         self.delete_statement(statement,context)
       else
-        self.find(s,p,o,context) do |ds, dp, d_o|
-          st = Statement.new(ds, dp, d_o)
-          Kernel.p st
-          self.delete_statement(st, context)
-        end
+        # Find them all first, so as not to change the store while reading it
+        found = self.find(s,p,o,context) || []
+        found.each{|st| self.delete_statement(st,context)}
+        return nil
       end
     end
 

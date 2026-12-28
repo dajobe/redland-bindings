@@ -1,4 +1,5 @@
 require 'test/unit'
+require 'stringio'
 require 'rdf/redland'
 require 'rdf/redland/constants'
 require 'rdf/redland/schemas/foaf'
@@ -80,6 +81,34 @@ class TestModel < Test::Unit::TestCase
     yielded = []
     model.statements{|st| yielded << st.to_s}
     assert_equal(expected,yielded.sort)
+  end
+
+  # A nil matches anything.  Nothing is printed.
+  def test_delete_matching()
+    s = Uri.new('http://example.org/s')
+    p = Uri.new('http://example.org/p')
+    context = Uri.new('http://example.org/context')
+    [MemoryStore.new('',"contexts='yes'"),HashStore.new('memory','thestore')].each do |store|
+      model = Model.new(store)
+      5.times{|i| model.add(s,p,i.to_s)}
+      model.add(p,p,'5')
+      model.add(p,p,'6',context)
+      output = StringIO.new
+      stdout,$stdout = $stdout,output
+      begin
+        model.delete(s,nil,nil)
+        assert_equal(2,model.size)
+        model.delete(nil,nil,'6',context)
+        assert_equal([Statement.new(p,p,'5')],model.triples)
+        model.delete(nil,nil,'missing')
+        assert_equal(1,model.size)
+        model.delete(nil,nil,nil)
+        assert_equal(0,model.size)
+      ensure
+        $stdout = stdout
+      end
+      assert_equal('',output.string)
+    end
   end
 
   def testcontext()
