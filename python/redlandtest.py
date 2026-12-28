@@ -40,16 +40,27 @@ class RedlandHashTypeCase (unittest.TestCase):
 @needs_bdb
 class RedlandModelCase (unittest.TestCase):
     def setUp (self):
+        # A directory of its own, so that runs at the same time or by
+        # different users do not share files
+        self.directory = tempfile.mkdtemp()
+        options = "hash-type='bdb',contexts='%s',dir='%s',new='yes'"
+
         self.storage_no_context = Storage (storage_name="hashes",
             name="redland_testcase_nc",
-            options_string="hash-type='bdb',contexts='no',dir='/tmp',new='yes'")
+            options_string=options % ("no", self.directory))
 
         self.storage_context = Storage (storage_name="hashes",
             name="redland_testcase_c",
-            options_string="hash-type='bdb',contexts='yes',dir='/tmp',new='yes'")
+            options_string=options % ("yes", self.directory))
 
         self.context_node = Node(Uri("http://mycontext/"))
         self.alien_context_node = Node(Uri("http://mycontext/alien"))
+
+    def tearDown (self):
+        # Close the stores before their files are removed
+        del self.storage_no_context
+        del self.storage_context
+        shutil.rmtree(self.directory)
 
     def make_statement (self, n):
         return Statement (
