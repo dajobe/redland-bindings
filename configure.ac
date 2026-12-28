@@ -135,13 +135,42 @@ AC_MSG_RESULT($with_lua)
 LUA_VERSION=
 LUA_CFLAGS=
 LUA_LDFLAGS=
-if test "X$with_lua" = Xyes -a -n "$PKG_CONFIG"; then
+if test "X$with_lua" = Xyes; then
   AC_MSG_CHECKING(LUA Version)
-  LUA_PKGCONFIG=$LUA
+  if test "X$PKG_CONFIG" = X; then
+    AC_MSG_RESULT(unknown)
+    AC_MSG_ERROR(Lua API enabled but pkg-config was not found - it is needed to find Lua)
+  fi
+
+  # The Lua command decides the version, such as 5.4.  A module only works
+  # with the version of Lua that it was compiled for.
+  lua_api_version=`$LUA -e "print(string.sub(_VERSION, 5))" 2>/dev/null`
+  if test "X$lua_api_version" = X; then
+    AC_MSG_RESULT(not found)
+    AC_MSG_ERROR(Lua API enabled but no working Lua found - use --with-lua=LUA to set the command)
+  fi
+
+  # The pkg-config name differs between systems.  Prefer the name of the
+  # command but the plain name lua can be a different version.
+  LUA_PKGCONFIG=
+  lua_api_version_nodot=`echo $lua_api_version | tr -d .`
+  for lua_name in `basename $LUA` lua$lua_api_version lua-$lua_api_version lua$lua_api_version_nodot lua; do
+    case `$PKG_CONFIG $lua_name --modversion 2>/dev/null` in
+      $lua_api_version|$lua_api_version.*)
+        LUA_PKGCONFIG=$lua_name
+        break
+        ;;
+    esac
+  done
+  if test "X$LUA_PKGCONFIG" = X; then
+    AC_MSG_RESULT(no development files for $LUA)
+    AC_MSG_ERROR(Lua API enabled but pkg-config found no Lua $lua_api_version to match $LUA - install the development files or use --with-lua=LUA to set another command)
+  fi
+
   LUA_VERSION=`$PKG_CONFIG $LUA_PKGCONFIG --modversion`
   LUA_CFLAGS=`$PKG_CONFIG $LUA_PKGCONFIG --cflags`
   LUA_LDFLAGS=`$PKG_CONFIG $LUA_PKGCONFIG --libs`
-  AC_MSG_RESULT($LUA_VERSION)
+  AC_MSG_RESULT($LUA_VERSION from pkg-config $LUA_PKGCONFIG for $LUA)
 fi
 AC_SUBST(LUA_CFLAGS)
 AC_SUBST(LUA_LDFLAGS)

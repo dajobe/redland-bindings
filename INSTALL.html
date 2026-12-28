@@ -143,7 +143,17 @@ will use the 'ruby1.8' binary, whereas <code>--with-ruby</code> will use
 command, 'python3'.  Either must be Python 3.5 or newer.
 An absolute path could alternatively be given such as
 <code>--with-python=/opt/mypython/bin/python</code> 
-to use a python installation in a different location.</p></dd>
+to use a python installation in a different location.</p>
+
+<p>The version of the Lua command decides which Lua headers and library
+are used, and <code>pkg-config</code> is asked for that version.  This
+matters when several versions are installed: if the 'lua' command is
+Lua 5.1 then <code>--with-lua</code> builds for Lua 5.1, even if
+'lua' is a newer version in <code>pkg-config</code>.  Use for example
+<code>--with-lua=lua5.4</code> to build for another version.
+<code>configure</code> stops with an error if there is no such command or
+there are no development files for its version.  The Lua interface has been
+tested with Lua 5.1 and 5.4.</p></dd>
 
 <dt><code>--with-perl-makemaker-args</code>=<em>ARGS</em><br /></dt>
 <dd><p>Set the arguments for the Perl
