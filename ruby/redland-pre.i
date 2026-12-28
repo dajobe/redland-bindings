@@ -1,3 +1,6 @@
+/* for rb_enc_str_new_cstr and rb_enc_find */
+#include <ruby/encoding.h>
+
 /* Ruby pollutes the #define space with these names */
 #undef PACKAGE_NAME
 #undef PACKAGE_STRING
