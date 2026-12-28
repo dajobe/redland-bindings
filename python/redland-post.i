@@ -365,6 +365,57 @@ librdf_python_logger_handler(void *user_data, librdf_log_message *log_msg)
 
 
 /*
+ * parses the content of a python bytes object, which can have any encoding
+ * and so may include NULs.  librdf refuses a counted string that is empty.
+ */
+static int
+librdf_python_parser_parse_bytes_into_model(librdf_parser *parser,
+                                            PyObject *bytes,
+                                            librdf_uri *base_uri,
+                                            librdf_model *model)
+{
+  char *string;
+  Py_ssize_t length;
+
+  if(PyBytes_AsStringAndSize(bytes, &string, &length) < 0)
+    return 1;
+
+  if(!length)
+    return librdf_parser_parse_string_into_model(parser,
+                                                 (const unsigned char*)"",
+                                                 base_uri, model);
+
+  return librdf_parser_parse_counted_string_into_model(parser,
+                                                       (const unsigned char*)string,
+                                                       (size_t)length,
+                                                       base_uri, model);
+}
+
+
+static librdf_stream*
+librdf_python_parser_parse_bytes_as_stream(librdf_parser *parser,
+                                           PyObject *bytes,
+                                           librdf_uri *base_uri)
+{
+  char *string;
+  Py_ssize_t length;
+
+  if(PyBytes_AsStringAndSize(bytes, &string, &length) < 0)
+    return NULL;
+
+  if(!length)
+    return librdf_parser_parse_string_as_stream(parser,
+                                                (const unsigned char*)"",
+                                                base_uri);
+
+  return librdf_parser_parse_counted_string_as_stream(parser,
+                                                      (const unsigned char*)string,
+                                                      (size_t)length,
+                                                      base_uri);
+}
+
+
+/*
  * writes query results to a file.  This is librdf_query_results_to_file2
  * except that it does not use the name of the file as the name of the format
  */

@@ -830,6 +830,103 @@ class RedlandFeaturesCase(unittest.TestCase):
                           self.prefix + "xmlDeclaration", object())
 
 
+class RedlandBytesCase(unittest.TestCase):
+    """Text and URIs given as bytes rather than str"""
+    base = "http://example.org/"
+    text = "caf\u00e9"
+
+    def testUri(self):
+        name = self.base + self.text
+        for uri in (Uri(name.encode("utf-8")),
+                    Uri(string=name.encode("utf-8"))):
+            self.assertEqual(uri, Uri(name))
+            self.assertEqual(str(uri), name)
+        self.assertRaises(UnicodeDecodeError, Uri, name.encode("latin-1"))
+
+    def testNode(self):
+        text, base = self.text.encode("utf-8"), self.base.encode("utf-8")
+        integer = Uri("http://www.w3.org/2001/XMLSchema#integer")
+        for node, expect in (
+                (Node(text), Node(self.text)),
+                (Node(b""), Node("")),
+                (Node(literal=text), Node(self.text)),
+                (Node(literal=text, language=b"fr"),
+                 Node(literal=self.text, language="fr")),
+                (Node(literal=b"1", datatype=integer),
+                 Node(literal="1", datatype=integer)),
+                (Node(uri_string=base), Node(Uri(self.base))),
+                (Node(blank=b"b1"), Node(blank="b1"))):
+            self.assertEqual(node, expect)
+            self.assertEqual(str(node), str(expect))
+        self.assertRaises(UnicodeDecodeError, Node,
+                          self.text.encode("latin-1"))
+
+    def testModel(self):
+        s, p = Uri(self.base + "s"), Uri(self.base + "p")
+        text = self.text.encode("utf-8")
+        model = Model()
+        model.append(Statement(s, p, text))
+        self.assertTrue(Statement(s, p, self.text) in model)
+        self.assertEqual(str(model.get_source(p, text)), str(s))
+        self.assertEqual(str(model.get_predicate(s, text)), str(p))
+        self.assertEqual(len(list(model.get_sources(p, text))), 1)
+        self.assertEqual(len(list(model.get_predicates(s, text))), 1)
+        base = self.base.encode("utf-8")
+        self.assertEqual(model.to_string(base_uri=base),
+                         model.to_string(base_uri=self.base))
+        self.assertTrue(Model().load(b"file:../data/dc.ttl", name="turtle"))
+
+    def testQuery(self):
+        model = Model()
+        model.append(Statement(Uri(self.base), Uri(self.base), self.text))
+        for text, expect in ((self.text, True), ("other", False)):
+            query = 'ASK {?s ?p "%s"}' % text
+            self.assertEqual(SPARQLQuery(query.encode("utf-8")).execute(
+                                model).get_boolean(), expect)
+        self.assertRaises(UnicodeDecodeError, SPARQLQuery,
+                          query.encode("utf-8") + b"\xe9")
+
+    def parse(self, parser, content):
+        """Parse in both ways and return the only object, or None"""
+        model = Model()
+        self.assertTrue(parser().parse_string_into_model(model, content,
+                                                         self.base))
+        found = [str(s.object) for s in model]
+        stream = parser().parse_string_as_stream(content,
+                                                 self.base.encode("utf-8"))
+        self.assertEqual([str(s.object) for s in stream], found)
+        self.assertTrue(len(found) < 2)
+        return found[0] if found else None
+
+    def testParse(self):
+        turtle = '<s> <p> "%s" .' % self.text
+        self.assertEqual(self.parse(TurtleParser, turtle.encode("utf-8")),
+                         self.text)
+        self.assertTrue(self.parse(TurtleParser, b"") is None)
+
+    def testParseEncodings(self):
+        # The content of a file has to be parsed as it is
+        xml = """<?xml version="1.0" encoding="%s"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:e="http://example.org/">
+ <rdf:Description rdf:about=""><e:p>%s</e:p></rdf:Description>
+</rdf:RDF>"""
+        for encoding in ("utf-8", "iso-8859-1", "utf-16"):
+            content = (xml % (encoding, self.text)).encode(encoding)
+            self.assertEqual(self.parse(RDFXMLParser, content), self.text,
+                             encoding)
+
+    def testParseBytesType(self):
+        parser = TurtleParser()
+        uri = Uri(self.base)
+        self.assertRaises(TypeError,
+                Redland.librdf_python_parser_parse_bytes_as_stream,
+                parser._parser, "text", uri._reduri)
+        self.assertRaises(TypeError,
+                Redland.librdf_python_parser_parse_bytes_into_model,
+                parser._parser, None, uri._reduri, Model()._model)
+
+
 class RedlandLifetimeCase(unittest.TestCase):
     # Code run before each program: expressions for one object of each class
     prelude = """

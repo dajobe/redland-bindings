@@ -67,6 +67,9 @@ syntaxes via the Serializer or Parser classes.  The Query class
 provides a way to use a query language with a Model, returning
 answers in QueryResults objects.
 
+Text and URIs can be given to these classes as str or as bytes that are
+UTF-8, and are always returned as str.
+
 """
 
 # TODO:
@@ -139,6 +142,16 @@ class NodeTypeError(RedlandError):
 
 class RedlandWarning(Warning):
   pass
+
+# The types of the text and URIs that users give
+_string_types = (str, bytes)
+
+def _text(string):
+  """Return text as str.  Bytes must be UTF-8 or UnicodeDecodeError is raised.
+  Any other value is returned unchanged."""
+  if isinstance(string, bytes):
+    return string.decode("utf-8")
+  return string
 
 def node_type(name):
   """Return the Redland node type of a node name"""
@@ -342,7 +355,7 @@ class Node(_Wrapper):
     self._node=None
 
     if arg is not None:
-      if isinstance(arg, str):
+      if isinstance(arg, _string_types):
         args['literal'] = arg
       elif isinstance(arg, Uri):
         args['uri'] = arg
@@ -351,7 +364,7 @@ class Node(_Wrapper):
 
     if 'uri_string' in args:
       self._node=Redland.librdf_new_node_from_uri_string(_world._world,
-        args['uri_string'])
+        _text(args['uri_string']))
 
     elif 'uri' in args:
       # no need to copy the underlying uri as the redland C api does
@@ -373,16 +386,17 @@ class Node(_Wrapper):
       if 'datatype' in args:
         datatype=args['datatype']
         self._node=Redland.librdf_new_node_from_typed_literal(_world._world,
-          args['literal'], xml_language, datatype._reduri)
+          _text(args['literal']), _text(xml_language), datatype._reduri)
       else:
         self._node=Redland.librdf_new_node_from_literal(_world._world,
-          args['literal'], xml_language, is_wf_xml)
+          _text(args['literal']), _text(xml_language), is_wf_xml)
 
     elif 'node' in args:
       self._node=Redland.librdf_new_node_from_node(args['node']._node)
 
     elif 'blank' in args:
-      self._node=Redland.librdf_new_node_from_blank_identifier(_world._world, args['blank'])
+      self._node=Redland.librdf_new_node_from_blank_identifier(_world._world,
+        _text(args['blank']))
 
     elif 'from_object' in args:
       if 'do_not_copy' in args:
@@ -571,21 +585,21 @@ class Statement(_Wrapper):
       if subject is None:
         s = None
       else:
-        if isinstance(subject, Uri) or isinstance(subject, str):
+        if isinstance(subject, Uri) or isinstance(subject, _string_types):
           subject = Node(subject)
         s = Redland.librdf_new_node_from_node(subject._node)
 
       if predicate is None:
         p = None
       else:
-        if isinstance(predicate, Uri) or isinstance(predicate, str):
+        if isinstance(predicate, Uri) or isinstance(predicate, _string_types):
           predicate = Node(predicate)
         p = Redland.librdf_new_node_from_node(predicate._node)
 
       if object is None:
         o = None
       else:
-        if isinstance(object, Uri) or isinstance(object, str):
+        if isinstance(object, Uri) or isinstance(object, _string_types):
           object = Node(object)
         o = Redland.librdf_new_node_from_node(object._node)
 
@@ -1024,7 +1038,7 @@ Create a model using an in-memory storage.
     """
     if isinstance(predicate, Uri):
       predicate = Node(predicate)
-    if isinstance(target, Uri) or isinstance(target, str):
+    if isinstance(target, Uri) or isinstance(target, _string_types):
       target = Node(target)
 
     my_iterator = Redland.librdf_model_get_sources(self._model,
@@ -1054,7 +1068,7 @@ Create a model using an in-memory storage.
     """
     if isinstance(source, Uri):
       source = Node(source)
-    if isinstance(target, Uri) or isinstance(target, str):
+    if isinstance(target, Uri) or isinstance(target, _string_types):
       target = Node(target)
 
     my_iterator=Redland.librdf_model_get_arcs(self._model, source._node,
@@ -1108,7 +1122,7 @@ Create a model using an in-memory storage.
     The predicate can be a Node or Uri, the target a Node, Uri or string."""
     if isinstance(predicate, Uri):
       predicate = Node(predicate)
-    if isinstance(target, Uri) or isinstance(target, str):
+    if isinstance(target, Uri) or isinstance(target, _string_types):
       target = Node(target)
 
     my_node=Redland.librdf_model_get_source(self._model, predicate._node,
@@ -1123,7 +1137,7 @@ Create a model using an in-memory storage.
     The source can be a Node or Uri, the target a Node, Uri or string."""
     if isinstance(source, Uri):
       source = Node(source)
-    if isinstance(target, Uri) or isinstance(target, str):
+    if isinstance(target, Uri) or isinstance(target, _string_types):
       target = Node(target)
 
     my_node=Redland.librdf_model_get_arc(self._model, source._node,
@@ -1192,13 +1206,13 @@ Create a model using an in-memory storage.
        is called.  If it raises an exception, that is raised when the
        parsing has finished.
    """
-    if isinstance(uri, str):
+    if isinstance(uri, _string_types):
       uri = Uri(string=uri)
     if uri is None:
       raise TypeError("uri must be a string or RDF.Uri")
     ruri = uri._reduri
 
-    if isinstance(type_uri, str):
+    if isinstance(type_uri, _string_types):
       type_uri = Uri(string=type_uri)
     if type_uri is not None:
       rtype_uri = type_uri._reduri
@@ -1217,13 +1231,13 @@ Create a model using an in-memory storage.
 
        If no serializer name is given, the default serializer RDF/XML is used.
    """
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string=base_uri)
     if base_uri is not None:
       rbase_uri = base_uri._reduri
     else:
       rbase_uri = None
-    if isinstance(type_uri, str):
+    if isinstance(type_uri, _string_types):
       type_uri = Uri(string=type_uri)
     if type_uri is not None:
       rtype_uri = type_uri._reduri
@@ -1739,13 +1753,13 @@ Copy an existing URI uri1.
     self._reduri=None
 
     if arg is not None:
-      if isinstance(arg, str):
+      if isinstance(arg, _string_types):
         args['string'] = arg
       elif isinstance(arg, Uri):
         args['uri'] = arg
 
     if 'string' in args and args['string'] is not None:
-      self._reduri=Redland.librdf_new_uri(_world._world, args['string'])
+      self._reduri=Redland.librdf_new_uri(_world._world, _text(args['string']))
     elif 'uri' in args:
       self._reduri=Redland.librdf_new_uri_from_uri(args['uri']._reduri)
     elif 'from_object' in args:
@@ -1860,7 +1874,7 @@ standard configuration of Raptor.
           for statement in parser.parse_as_stream("http://localhost/r.rdf"):
               print(statement)
     """
-    if isinstance(uri, str):
+    if isinstance(uri, _string_types):
       uri = Uri(string=uri)
     if base_uri is None:
       base_uri=uri
@@ -1876,14 +1890,20 @@ standard configuration of Raptor.
 
           for statement in parser.parse_string_as_stream(rdfstring, base_uri):
               print(statement)
+
+        If string is bytes, it is parsed as it is so can have any encoding
+        that the syntax allows.
     """
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string=base_uri)
     if base_uri is None:
       raise RedlandError("A base URI is required when parsing a string")
 
-    my_stream=Redland.librdf_parser_parse_string_as_stream(self._parser,
-      string, base_uri._reduri)
+    if isinstance(string, bytes):
+      parse=Redland.librdf_python_parser_parse_bytes_as_stream
+    else:
+      parse=Redland.librdf_parser_parse_string_as_stream
+    my_stream=parse(self._parser, string, base_uri._reduri)
     if my_stream==None:
       return None
     return Stream(my_stream, self)
@@ -1901,9 +1921,9 @@ standard configuration of Raptor.
                                "http://example.com/foo.rdf")
     """
 
-    if isinstance(uri, str):
+    if isinstance(uri, _string_types):
       uri = Uri(string = uri)
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is None:
       base_uri = uri
@@ -1918,19 +1938,25 @@ standard configuration of Raptor.
     """Parse into the Model model from the content string
         with the required base URI.  Returns a boolean success or failure.
 
+       If string is bytes, it is parsed as it is so can have any encoding
+       that the syntax allows.
+
        If handler is given, an error handler with the signature
          def handler(code, level, facility, message, line, column, byte, file, uri)
        is called.  If it raises an exception, that is raised when the
        parsing has finished.
 
     """
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is None:
       raise RedlandError("A base URI is required when parsing a string")
 
-    rc=_call_with_handler(handler,
-      Redland.librdf_parser_parse_string_into_model, self._parser, string,
+    if isinstance(string, bytes):
+      parse=Redland.librdf_python_parser_parse_bytes_into_model
+    else:
+      parse=Redland.librdf_parser_parse_string_into_model
+    rc=_call_with_handler(handler, parse, self._parser, string,
       base_uri._reduri, model._model)
 
     return (rc == 0)
@@ -2057,6 +2083,7 @@ class Query(_Wrapper):
 
     if querystring is None:
       raise RedlandError("No query string given")
+    querystring = _text(querystring)
 
     if query_uri is not None:
       ruri = query_uri._reduri
@@ -2305,7 +2332,7 @@ class QueryResults(_Wrapper):
        default is RDF/XML for graph results and the SPARQL query results
        XML format for others.  Graph results are written by a Serializer,
        so RedlandError is raised if there is none for format_uri."""
-    if isinstance(format_uri, str):
+    if isinstance(format_uri, _string_types):
       format_uri = Uri(string = format_uri)
     if self.is_graph():
       (serializer, model) = self._graph(format_uri)
@@ -2316,7 +2343,7 @@ class QueryResults(_Wrapper):
     else:
       rformat_uri = None
 
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is not None:
       rbase_uri = base_uri._reduri
@@ -2336,7 +2363,7 @@ class QueryResults(_Wrapper):
        results and the SPARQL query results XML format for variable
        bindings.  Graph results are written by a Serializer, so RedlandError
        is raised if there is none for format_uri."""
-    if isinstance(format_uri, str):
+    if isinstance(format_uri, _string_types):
       format_uri = Uri(string = format_uri)
     if self.is_graph():
       (serializer, model) = self._graph(format_uri)
@@ -2352,7 +2379,7 @@ class QueryResults(_Wrapper):
       rformat_uri = format_uri._reduri
     else:
       rformat_uri = None
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is not None:
       rbase_uri = base_uri._reduri
@@ -2426,7 +2453,7 @@ class Serializer(_Wrapper):
   def serialize_model_to_file(self, name, model, base_uri=None):
     """Serialize to filename name the Model model using the
        optional base URI."""
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is not None:
       rbase_uri = base_uri._reduri
@@ -2437,7 +2464,7 @@ class Serializer(_Wrapper):
 
   def serialize_model_to_string(self, model, base_uri=None):
     """Serialize to a string using the optional base URI."""
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is not None:
       rbase_uri = base_uri._reduri
@@ -2447,7 +2474,7 @@ class Serializer(_Wrapper):
   
   def serialize_stream_to_string(self, stream, base_uri=None):
     """Serialize a stream to a string using the optional base URI."""
-    if isinstance(base_uri, str):
+    if isinstance(base_uri, _string_types):
       base_uri = Uri(string = base_uri)
     if base_uri is not None:
       rbase_uri = base_uri._reduri
@@ -2461,7 +2488,7 @@ class Serializer(_Wrapper):
     """Return the Node value of Serializer feature URI uri or None if there
     is no such feature."""
     if not isinstance(uri, Uri):
-      if isinstance(uri, str):
+      if isinstance(uri, _string_types):
         uri = Uri(string=uri)
       else:
         raise TypeError("uri must be string or RDF.Uri")
@@ -2474,7 +2501,7 @@ class Serializer(_Wrapper):
   def set_feature(self, uri, value):
     """Set the value of Serializer feature URI uri, a Node or a string."""
     if not isinstance(uri, Uri):
-      if isinstance(uri, str):
+      if isinstance(uri, _string_types):
         uri = Uri(string=uri)
       else:
         raise TypeError("uri must be string or RDF.Uri")
@@ -2485,7 +2512,7 @@ class Serializer(_Wrapper):
   def set_namespace(self, prefix, uri):
     """Set a namespace prefix and URI for the Serializer to use."""
     if not isinstance(uri, Uri):
-      if isinstance(uri, str):
+      if isinstance(uri, _string_types):
         uri = Uri(string=uri)
       else:
         raise TypeError("uri must be string or RDF.Uri")
