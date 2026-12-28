@@ -211,6 +211,14 @@ or log message.  The subroutine must have the following signature:
 
   RDF::Redland::set_log_handler(\&handler);
 
+If the handler dies, the error is raised from the method that caused the
+message, after librdf has finished the operation.  For example, a parser
+that can continue after an error still adds the rest of the statements to
+the model.  The handler is not called again for that operation.  This is
+also how the default handler, which dies for errors, and the handlers set
+by set_error_handler and set_warning_handler work.  Fatal errors that
+librdf cannot continue after are raised immediately.
+
 =cut
 
 sub set_log_handler ($) {

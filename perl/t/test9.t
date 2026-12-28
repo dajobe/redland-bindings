@@ -24,6 +24,8 @@ use RDF::Redland;
 
 # Get the memory used by this process in kilobytes or undef if not known
 sub process_size () {
+  # valgrind does not give back freed memory straight away
+  return undef if ($ENV{LD_PRELOAD} || '') =~ /vgpreload/;
   open(STATUS, '</proc/self/status') or return undef;
   my($size)=map { /^VmRSS:\s*(\d+) kB/ ? $1 : () } <STATUS>;
   close(STATUS);
@@ -33,6 +35,12 @@ sub process_size () {
 my $uri=RDF::Redland::URI->new('http://example.org/');
 my $node=RDF::Redland::URINode->new($uri);
 my $statement=RDF::Redland::Statement->new($node, $node, $node);
+my $storage=RDF::Redland::Storage->new('memory', '', '');
+my $model=RDF::Redland::Model->new($storage, '');
+
+# The default message handler dies with an error message that has this in
+my $bad='bad' x 500;
+my $missing=RDF::Redland::URI->new('file:/nonexistent/test9.rdf');
 
 # Each has a name, how many times to do it and what to do.  The counts
 # make the leaks that these had grow the process several times the limit.
@@ -50,6 +58,23 @@ my @cases=(
      my $long=RDF::Redland::LiteralNode->new('x' x 2000);
      eval { RDF::Redland::Statement->new($long, $node, []) };
    }],
+  ['dying in a message handler while parsing', 4000,
+   sub {
+     my $parser=RDF::Redland::Parser->new('turtle');
+     eval { $parser->parse_string_into_model("$bad:a $bad:b 1 .", $uri, $model) };
+   }],
+  ['dying in a message handler while making a stream', 4000,
+   sub {
+     my $parser=RDF::Redland::Parser->new('turtle');
+     eval { $parser->parse_string_as_stream("$bad:a $bad:b 1 .", $uri) };
+   }],
+  ['dying in a message handler while querying', 4000,
+   sub {
+     my $query=RDF::Redland::Query->new("SELECT ?s WHERE { ?s $bad:p ?o }");
+     eval { $query->execute($model) };
+   }],
+  ['dying in a message handler while loading', 1000,
+   sub { eval { $model->load($missing) } }],
 );
 
 $|=1;
