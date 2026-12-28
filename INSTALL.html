@@ -42,7 +42,7 @@ documentation provided on the web site.</p>
 <h3>2.2. Getting the sources from GIT</h3>
 
 <pre>
-  git clone git://github.com/dajobe/redland-bindings.git
+  git clone https://github.com/dajobe/redland-bindings.git
   cd redland-bindings
 </pre>
 
@@ -53,9 +53,17 @@ by using the <code>autogen.sh</code> script.</p>
 
 <p>Building the Redland bindings in this way requires some particular
 development tools not needed when building from snapshot releases -
-automake, autoconf and swig.
+automake, autoconf, libtool and swig.  <code>pkg-config</code> is
+needed for every build.
 The <code>autogen.sh</code> script looks for the newest versions
 of the auto* tools and checks that they meet the minimum versions.</p>
+
+<p>Making a release with <code>make dist</code> needs more: a build
+configured with <code>--enable-maintainer-mode</code>, SWIG 4.1.0 or
+newer to generate the interface files of all five languages, Python
+and its development files, and the <code>rdoc</code>,
+<code>pod2html</code> and <code>pandoc</code> commands to make the
+API pages and the text files.</p>
 
 
 
@@ -108,11 +116,11 @@ hand with:</p>
 </pre>
 
 <p>The automake and autoconf tools have many different versions and
-<code>autogen.sh</code> enforces the minimums. At present development
-is being done with automake 1.10.2 (minimum version 1.7), autoconf
-2.63 (minimum version 2.54) and libtool 2.2.6 (minimum version 2.2.0).
+<code>autogen.sh</code> enforces the minimums.  At present these are
+automake 1.11.2, autoconf 2.62 and libtool 2.2.0.
 These are only needed when compiling from GIT sources.
-autogen.sh enforces the requirements.</p>
+<code>configure</code> needs SWIG 1.3.26 or newer to generate the
+language interfaces, and SWIG 4.1.0 or newer for PHP.</p>
 
 
 <h3>3.2. Options for <code>configure</code></h3>
@@ -144,6 +152,17 @@ command, 'python3'.  Either must be Python 3.5 or newer.
 An absolute path could alternatively be given such as
 <code>--with-python=/opt/mypython/bin/python</code> 
 to use a python installation in a different location.</p>
+
+<p>The settings for building and installing each language are taken
+from the command that is used.  <code>configure</code> stops with an
+error if a language is asked for and its command does not work or its
+development files are missing.</p>
+
+<p>The PHP settings come from the <code>php-config</code> command.
+<code>--with-php=php8.4</code> looks for <code>php-config8.4</code>
+and then <code>php-config</code>, first in the directory of the PHP
+command if one was given.  Set the variable <code>PHP_CONFIG</code>
+to use another one.</p>
 
 <p>The version of the Lua command decides which Lua headers and library
 are used, and <code>pkg-config</code> is asked for that version.  This
