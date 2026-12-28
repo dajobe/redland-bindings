@@ -81,7 +81,9 @@ librdf_python_reset_callback(PyObject *dummy, PyObject *args)
  *   RDF.message(level, message, line, file, uri)
  * where first argument is the log leve, second is a (scalar) string
  * message, line number, file (or None), uri (or None)
- * with an integer return value indicating if the message was handled.
+ *
+ * The message is handled whatever the function returns.  If it raises an
+ * exception, that is left set for the %exception code to raise.
  */
 static int
 librdf_call_python_message(int code, int level, int facility,
@@ -89,31 +91,26 @@ librdf_call_python_message(int code, int level, int facility,
                            int line, int column, int byte,
                            const char *file, const char *uri)
 {
+  PyObject *callback=librdf_python_callback;
   PyObject *arglist;
   PyObject *result;
-  int rc=0;
 
-  if(!librdf_python_callback)
+  if(!callback)
      return 0;
  
   /* call the callback */
   arglist = Py_BuildValue("(iiisiiiss)", code, level, facility, message, line, column, byte, file, uri);
-  if(!arglist) {
-    fprintf(stderr, "librdf_call_python_message: Out of memory\n");
+  if(!arglist)
     return 0;
-  }
-  result = PyObject_CallObject(librdf_python_callback, arglist);
-  Py_DECREF(arglist);
-  if(result) {
-    if(PyLong_Check(result))
-      rc=(int)PyLong_AsLong(result);
-    
-    Py_DECREF(result);
-   }
 
-  rc=1;
-  
-  return rc;
+  /* The callback may set another one, which must not free this one yet */
+  Py_INCREF(callback);
+  result = PyObject_CallObject(callback, arglist);
+  Py_DECREF(callback);
+  Py_DECREF(arglist);
+  Py_XDECREF(result);
+    
+  return 1;
 }
 
 
@@ -146,6 +143,12 @@ librdf_python_unicode_to_bytes(PyObject *dummy, PyObject *args)
 }
 
 
+/*
+ * calls a python function to filter a URI.  Returns non-0 to reject it.
+ *
+ * If the function raises an exception, the URI is rejected and the
+ * exception is left set for the %exception code to raise.
+ */
 static int
 librdf_call_python_uri_filter(void* user_data, librdf_uri* uri) 
 {
@@ -154,17 +157,21 @@ librdf_call_python_uri_filter(void* user_data, librdf_uri* uri)
   int rc=0;
   PyObject *callback=(PyObject*)user_data;
   
+  /* Python code cannot be called with an exception waiting to be raised */
+  if(PyErr_Occurred())
+    return 1;
+
   /* call the callback */
   arglist = Py_BuildValue("(s)", librdf_uri_as_string(uri));
-  if(!arglist) {
-    fprintf(stderr, "librdf_call_python_uri_filter: Out of memory\n");
-    return 0;
-  }
+  if(!arglist)
+    return 1;
+
   result = PyObject_CallObject(callback, arglist);
   Py_DECREF(arglist);
   if(result) {
+    /* Any integer but 0 rejects, including those too large for a C type */
     if(PyLong_Check(result))
-      rc=(int)PyLong_AsLong(result);
+      rc=(PyObject_IsTrue(result) != 0);
     
     Py_DECREF(result);
   } else
@@ -308,6 +315,14 @@ librdf_python_logger_handler(void *user_data, librdf_log_message *log_msg)
   const char *uri=NULL;
   const char *file=NULL;
   
+  /* Python code called for an earlier message or a URI filter, during the
+   * same call of librdf, raised an exception that is waiting to be raised.
+   * No more Python code can be called until then and that exception is the
+   * one to report, so discard this message.
+   */
+  if(PyErr_Occurred())
+    return 1;
+
   if(locator) {
     line = raptor_locator_line(locator);
     column = raptor_locator_column(locator);

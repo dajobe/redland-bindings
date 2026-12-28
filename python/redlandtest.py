@@ -14,9 +14,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 import RDF
 import Redland
 from RDF import *
+from RDF import RDFXMLParser, RedlandError, RedlandWarning
 
 def have_hash_type(name):
     """Test if librdf has a type of hash, without opening any files"""
@@ -483,6 +485,112 @@ class RasqalQueryTestCase (unittest.TestCase):
         self.assertTrue(r is not None, "execute to_string should have succeeded")
         s = r.to_string()
         self.assertTrue(len(s) == expect, "to_string should have returned "+str(expect)+" not " + str(len(s)))
+
+
+class RedlandCallbackCase(unittest.TestCase):
+    """Python code called by librdf: message handlers, warnings, filters"""
+    base = "http://example.org/"
+    missing = "file:../data/no-such-file.ttl"
+    # This gives a warning and is parsed
+    warning = """<rdf:RDF
+ xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+ xmlns:e="http://example.org/">
+ <rdf:Description rdf:nothing="x"><e:p>o</e:p></rdf:Description>
+</rdf:RDF>"""
+
+    def tearDown(self):
+        # Do not let a handler that was left set change other tests
+        import Redland_python
+        Redland_python.reset_callback()
+
+    def parses(self):
+        """Return functions that fail to parse with an error handler"""
+        return (lambda handler: TurtleParser().parse_string_into_model(
+                    Model(), "<a> <b> .", self.base, handler=handler),
+                lambda handler: TurtleParser().parse_into_model(
+                    Model(), self.missing, handler=handler),
+                lambda handler: Model().load(
+                    self.missing, name="turtle", handler=handler))
+
+    def testHandlerException(self):
+        for parse in self.parses():
+            for error in (ValueError, KeyboardInterrupt, RedlandError):
+                calls = []
+                def handler(*args):
+                    calls.append(args)
+                    raise error("from handler")
+                self.assertRaises(error, parse, handler)
+                self.assertEqual(len(calls), 1)
+
+    def testHandlerResult(self):
+        for parse in self.parses():
+            for result in (None, 0, 1, 2 ** 70, "result"):
+                self.assertFalse(parse(lambda *args: result))
+
+    def testHandlerInHandler(self):
+        # The first handler is replaced while librdf is calling it
+        class Handler(object):
+            def __init__(self, parse):
+                self.parse = parse
+                self.called = 0
+            def __call__(self, *args):
+                self.called += 1
+                if self.parse is not None:
+                    inner = Handler(None)
+                    assert self.parse(inner) is False and inner.called
+        for parse in self.parses():
+            outer = Handler(parse)
+            self.assertFalse(parse(outer))
+            self.assertTrue(outer.called)
+
+    def testWarningAsError(self):
+        model = Model()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            self.assertRaises(RedlandWarning,
+                    RDFXMLParser().parse_string_into_model, model,
+                    self.warning, self.base)
+        size = model.size()
+        self.assertTrue(size > 0)
+        for execute in (lambda q: q.execute(model),
+                        lambda q: model.execute(q)):
+            # Preparing the query gives a warning, the first time only
+            query = SPARQLQuery("SELECT ?s WHERE {?s ?unused ?o}")
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                self.assertRaises(RedlandWarning, execute, query)
+            for i in range(3):
+                self.assertEqual(len(list(execute(query))), size)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            self.assertTrue(RDFXMLParser().parse_string_into_model(model,
+                    self.warning, self.base))
+        self.assertEqual([w.category for w in caught], [RedlandWarning])
+
+    def testUriFilterException(self):
+        for error in (ValueError, KeyboardInterrupt, RedlandError):
+            calls = []
+            def reject(uri):
+                calls.append(uri)
+                raise error("from filter")
+            parser = RDFXMLParser()
+            parser.set_uri_filter(reject)
+            for i in range(2):
+                model = Model()
+                self.assertRaises(error, parser.parse_into_model, model,
+                                  "file:../data/dc.rdf")
+                self.assertEqual(model.size(), 0)
+            self.assertEqual(calls, ["file:../data/dc.rdf"] * 2)
+
+    def testUriFilterResult(self):
+        for result, size in ((False, 3), (0, 3), (None, 3), (True, 0),
+                             (1, 0), (-1, 0), (2 ** 32, 0), (2 ** 70, 0)):
+            parser = RDFXMLParser()
+            parser.set_uri_filter(lambda uri: result)
+            model = Model()
+            parser.parse_into_model(model, "file:../data/dc.rdf")
+            self.assertEqual(model.size(), size, repr(result))
 
 
 class RedlandLifetimeCase(unittest.TestCase):
