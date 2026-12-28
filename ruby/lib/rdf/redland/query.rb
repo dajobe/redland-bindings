@@ -16,7 +16,8 @@ module Redland
     # uri -  the URI identifying the query language
     # base_uri -  the base URI of the query
     #
-    # The URIs can be anything that Uri.new takes.
+    # The URIs can be anything that Uri.new takes.  Raises a RedlandError if
+    # librdf does not have the query language.
     def initialize(query,language=nil,uri=nil,base_uri=nil)
       uri = Uri.new(uri) if uri
       base_uri = Uri.new(base_uri) if base_uri
@@ -25,7 +26,7 @@ module Redland
       @query = Redland.librdf_new_query($world.world,language,
                                         uri ? uri.uri : nil,query,
                                         base_uri ? base_uri.uri : nil)
-      return nil if not @query
+      raise RedlandError.new("Query construction failed") if not @query
       ObjectSpace.define_finalizer(self,Query.create_finalizer(@query))
     end
 

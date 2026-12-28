@@ -76,6 +76,12 @@ class TestQuery < Test::Unit::TestCase
     end
   end
 
+  def test_unknown_language()
+    string = "SELECT ?a WHERE { ?a ?b ?c }"
+    assert_raise(RedlandError) { Query.new(string, "bogus") }
+    assert_raise(RedlandError) { Query.new(string, nil, @exns.uri) }
+  end
+
   def test_model_query_ask()
     model = Model.new()
 
