@@ -116,6 +116,36 @@ returns('cloning a string as a node', 'died', sub {
   'died' if $@ =~ /Cannot copy a node/;
 });
 
+# The perl URI classes, which are not part of perl
+my $string='http://example.org/perl';
+for my $class ('URI', 'URI::URL') {
+  my $perl_uri=eval "require $class; $class->new('$string')";
+  my %cases=(
+    'RDF::Redland::URI' =>
+      [$string, sub { RDF::Redland::URI->new($perl_uri)->as_string }],
+    'node' =>
+      ["<$string>", sub { RDF::Redland::Node->new($perl_uri)->as_string }],
+    'URI node' =>
+      ["<$string>", sub { RDF::Redland::URINode->new($perl_uri)->as_string }],
+    'datatype' =>
+      [$string, sub {
+         RDF::Redland::LiteralNode->new('1', $perl_uri)->
+           literal_datatype->as_string }],
+    'statement' =>
+      ["<$string> <$string> <$string>", sub {
+         RDF::Redland::Statement->new($perl_uri, $perl_uri, $perl_uri)->
+           as_string }],
+  );
+  for my $name (sort keys %cases) {
+    if($perl_uri) {
+      returns("$name from a $class", $cases{$name}->[0], $cases{$name}->[1]);
+    } else {
+      $test++;
+      print "ok $test # skip no $class module\n";
+    }
+  }
+}
+
 print "1..$test\n";
 
 exit 0;

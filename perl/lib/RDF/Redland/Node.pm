@@ -26,6 +26,8 @@ package RDF::Redland::Node;
 use strict;
 use Encode;
 
+use RDF::Redland::URI;
+
 use vars qw($Type_Resource $Type_Property $Type_Literal
 	    $Type_Statement $Type_Blank);
 
@@ -109,7 +111,7 @@ sub new ($;$) {
         return $arg->clone;
       } elsif(UNIVERSAL::isa($arg, 'RDF::Redland::URI')) {
         $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$arg->as_string);
-      } elsif (UNIVERSAL::isa($arg, 'URI')) {
+      } elsif (&RDF::Redland::URI::_is_perl_uri($arg)) {
 	$self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$arg->as_string);
       } else {
 	die "RDF::Redland::Node::new - Cannot make a node from an object of class $arg_class\n";
@@ -159,7 +161,7 @@ sub new_from_uri ($$) {
   if(my $class=ref $arg) {
     if(UNIVERSAL::isa($arg, 'RDF::Redland::URI')) {
       $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri($RDF::Redland::World->{WORLD},$arg->{URI});
-    } elsif (UNIVERSAL::isa($arg, 'URI')) {
+    } elsif (&RDF::Redland::URI::_is_perl_uri($arg)) {
       $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$arg->as_string);
     } else {
       die "RDF::Redland::Node::new_from_uri - Cannot make a Node from an object of class $class\n";
@@ -208,7 +210,7 @@ sub new_literal ($$;$$) {
   if(defined $dt) {
     if(UNIVERSAL::isa($dt, 'RDF::Redland::URI')) {
       # nop
-    } elsif (UNIVERSAL::isa($dt, 'URI')) {
+    } elsif (&RDF::Redland::URI::_is_perl_uri($dt)) {
       $dt=RDF::Redland::URI->new($dt->as_string);
     } else {
       $dt=RDF::Redland::URI->new($dt);
@@ -489,7 +491,7 @@ sub _ensure ($) {
     $node=&RDF::Redland::CORE::librdf_new_node_from_node($node->{NODE});
   } elsif(UNIVERSAL::isa($node, 'RDF::Redland::URI')) {
     $node=&RDF::Redland::CORE::librdf_new_node_from_uri($RDF::Redland::World->{WORLD},$node->{URI});
-  } elsif (UNIVERSAL::isa($node, 'URI')) {
+  } elsif (&RDF::Redland::URI::_is_perl_uri($node)) {
     $node=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$node->as_string);	
   } else {
     $node=undef;

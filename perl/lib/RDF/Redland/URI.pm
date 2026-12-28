@@ -58,9 +58,10 @@ for the RDF::Redland::Parser and RDF::Redland::Serializer classes.
 
 =over
 
-=item new STRING
+=item new STRING | URI
 
-Create a new RDF::Redland::URI object from a URI string.
+Create a new RDF::Redland::URI object from a URI string or a perl URI
+object, or copy an existing RDF::Redland::URI.
 
 =cut
 
@@ -72,7 +73,7 @@ sub new ($$) {
   if(my $arg_class=ref($arg)) {
     if(UNIVERSAL::isa($arg, 'RDF::Redland::URI')) {
       return $arg->clone;
-    } elsif (UNIVERSAL::isa($arg, 'URI::URL')) {
+    } elsif (&_is_perl_uri($arg)) {
       $arg=$arg->as_string;
     } else {
       die "RDF::Redland::URI::new - Cannot make a URI from an object of class $arg_class\n";
@@ -112,6 +113,15 @@ sub clone ($) {
 sub new_from_uri ($$) {
   my($proto,$uri)=@_;
   return $uri->clone;
+}
+
+
+# Return true if the argument is an object of one of the perl URI classes.
+# URI::URL and URI::WithBase objects hold a URI object but are not one.
+sub _is_perl_uri ($) {
+  my $arg=shift;
+  return UNIVERSAL::isa($arg, 'URI') || UNIVERSAL::isa($arg, 'URI::WithBase') ||
+         UNIVERSAL::isa($arg, 'URI::URL');
 }
 
 
