@@ -197,22 +197,26 @@ sub items ($) {
 
 Return the RSS 1.0 image (E<lt>imageE<gt> tag) as an
 RDF::Redland::RSS::Node object.
+Returns either a list or first one found depending on calling context.
 
 =cut
 
 sub image ($) {
-  shift->_find_by_type($NS_URL.'image');
+  my(@r)=shift->_find_by_type($NS_URL.'image');
+  return wantarray ? @r : $r[0];
 }
 
 =item textinput
 
 Return the RSS 1.0 textinput (E<lt>textinputE<gt> tag) as an
 RDF::Redland::RSS::Node object.
+Returns either a list or first one found depending on calling context.
 
 =cut
 
 sub textinput ($) {
-  shift->_find_by_type($NS_URL.'textinput');
+  my(@r)=shift->_find_by_type($NS_URL.'textinput');
+  return wantarray ? @r : $r[0];
 }
 
 =item as_xhtml (key1 => value1, key2 => value2, ...)
