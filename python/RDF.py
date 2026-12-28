@@ -1908,13 +1908,9 @@ standard configuration of Raptor.
     if base_uri is None:
       base_uri = uri
 
-    try:
-      rc = _call_with_handler(handler,
-        Redland.librdf_parser_parse_into_model, self._parser,
-        uri._reduri, base_uri._reduri, model._model)
-    except RedlandError as err:
-      print("Caught error",err)
-      raise err
+    rc=_call_with_handler(handler,
+      Redland.librdf_parser_parse_into_model, self._parser,
+      uri._reduri, base_uri._reduri, model._model)
 
     return (rc == 0)
 

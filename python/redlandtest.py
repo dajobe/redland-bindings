@@ -7,6 +7,7 @@
 #   Edd Dumbill <edd@usefulinc.com>
 
 import copy
+import io
 import os
 import pickle
 import shutil
@@ -626,6 +627,19 @@ class RedlandCallbackCase(unittest.TestCase):
 
         with self.assertRaises(RedlandError):
             list(TurtleParser().parse_string_as_stream(text, self.base))
+
+    def testErrorNotPrinted(self):
+        # The error message has a character that ASCII output cannot have
+        output = io.BytesIO()
+        stdout = sys.stdout
+        sys.stdout = io.TextIOWrapper(output, encoding="ascii")
+        try:
+            self.assertRaises(RedlandError, TurtleParser().parse_into_model,
+                              Model(), "file:../data/no-such-\u00e9.ttl")
+            sys.stdout.flush()
+            self.assertEqual(output.getvalue(), b"")
+        finally:
+            sys.stdout = stdout
 
     def testMessageIsNotFormat(self):
         messages = []
