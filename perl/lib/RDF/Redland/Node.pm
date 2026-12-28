@@ -475,7 +475,7 @@ sub equals ($$) {
 
 
 # Ensure the thing given is a Redland node, promoting it if possible
-# from other perl objects.
+# from other perl objects.  Returns a new librdf node owned by the caller.
 sub _ensure ($) {
   my $node=shift;
   if(UNIVERSAL::isa($node, 'RDF::Redland::Node')) {

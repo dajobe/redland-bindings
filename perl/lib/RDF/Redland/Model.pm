@@ -245,10 +245,10 @@ sub add_statement ($;$$$$) {
   my $node=shift(@rest);
   if($node) {
     my $class=ref($node);
-    $node=&RDF::Redland::Node::_ensure($node);
+    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
     die "Cannot make a Node from an object of class $class\n"
       unless $node;
-    return &RDF::Redland::CORE::librdf_model_context_add_statement($self->{MODEL},$node,$statement->{STATEMENT});
+    return &RDF::Redland::CORE::librdf_model_context_add_statement($self->{MODEL},$node->{NODE},$statement->{STATEMENT});
   } else {
     return &RDF::Redland::CORE::librdf_model_add_statement($self->{MODEL},$statement->{STATEMENT});
   }
@@ -267,10 +267,10 @@ sub add_statements ($$;$) {
   my($self,$statement_stream,$node)=@_;
   if($node) {
     my $class=ref($node);
-    $node=&RDF::Redland::Node::_ensure($node);
+    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
     die "Cannot make a Node from an object of class $class\n"
       unless $node;
-    return &RDF::Redland::CORE::librdf_model_context_add_statements($self->{MODEL},$node,$statement_stream->{STREAM});
+    return &RDF::Redland::CORE::librdf_model_context_add_statements($self->{MODEL},$node->{NODE},$statement_stream->{STREAM});
  } else {
    return &RDF::Redland::CORE::librdf_model_add_statements($self->{MODEL},$statement_stream->{STREAM});
  }
@@ -298,10 +298,10 @@ sub remove_statement ($;$$$$) {
   my $node=shift(@rest);
   if($node) {
     my $class=ref($node);
-    $node=&RDF::Redland::Node::_ensure($node);
+    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
     die "Cannot make a Node from an object of class $class\n"
       unless $node;
-    return &RDF::Redland::CORE::librdf_model_context_remove_statement($self->{MODEL},$node,$statement->{STATEMENT});
+    return &RDF::Redland::CORE::librdf_model_context_remove_statement($self->{MODEL},$node->{NODE},$statement->{STATEMENT});
   } else {
     return &RDF::Redland::CORE::librdf_model_remove_statement($self->{MODEL},$statement->{STATEMENT});
   }
@@ -318,10 +318,10 @@ I<CONTEXT> can be a RDF::Redland::Node, RDF::Redland::URI or perl URI object.
 sub remove_context_statements ($$) {
   my($self,$node)=@_;
   my $class=ref($node);
-  $node=&RDF::Redland::Node::_ensure($node);
+  $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
   die "Cannot make a Node from an object of class $class\n"
     unless $node;
-  return &RDF::Redland::CORE::librdf_model_context_remove_statements($self->{MODEL},$node);
+  return &RDF::Redland::CORE::librdf_model_context_remove_statements($self->{MODEL},$node->{NODE});
 }
 
 =item contains_statement STATEMENT
@@ -349,11 +349,11 @@ sub as_stream ($;$) {
   my $stream;
   if($node) {
     my $class=ref($node);
-    $node=&RDF::Redland::Node::_ensure($node);
+    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
     die "Cannot make a Node from an object of class $class\n"
       unless $node;
     $stream=&RDF::Redland::CORE::librdf_model_context_as_stream($self->{MODEL},
-								$node);
+								$node->{NODE});
   } else {
     $stream=&RDF::Redland::CORE::librdf_model_as_stream($self->{MODEL});
   }
@@ -381,10 +381,10 @@ sub find_statements ($$;$) {
   my $stream;
   if($node) {
     my $class=ref($node);
-    $node=&RDF::Redland::Node::_ensure($node);
+    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
     die "Cannot make a Node from an object of class $class\n"
       unless $node;
-    $stream=&RDF::Redland::CORE::librdf_model_find_statements_in_context($self->{MODEL},$statement->{STATEMENT}, $node);
+    $stream=&RDF::Redland::CORE::librdf_model_find_statements_in_context($self->{MODEL},$statement->{STATEMENT}, $node->{NODE});
   } else {
     $stream=&RDF::Redland::CORE::librdf_model_find_statements($self->{MODEL},$statement->{STATEMENT});
   }
