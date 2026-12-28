@@ -38,18 +38,18 @@ check-local: check-ruby
 
 check-ruby: ../$(RUBY_PACKAGE)-stamp $(RUBY_TEST_FILES)
 	@result=0; fails=; \
-	$(ECHO) "Testing Ruby"; \
+	echo "Testing Ruby"; \
 	for test in $(RUBY_TEST_FILES); do \
-	  $(ECHO) $(ECHO_N) "Checking $$test $(ECHO_C)"; \
+	  echo $(ECHO_N) "Checking $$test $(ECHO_C)"; \
 	  arg="-I.. -I$(srcdir)/../lib"; \
 	  $(RUBY) $$arg $(srcdir)/$$test; \
 	  status=$$?; \
 	  if test $$status != 0 -a $$status != 2 ; then \
-	    $(ECHO) FAILED returned status $$status; result=1; \
+	    echo FAILED returned status $$status; result=1; \
 	    echo $(RUBY) $$arg $(srcdir)/$$test; \
 	    fails="$$fails $$test"; \
 	  else \
-	    $(ECHO) "ok"; \
+	    echo "ok"; \
 	  fi; \
 	done; \
 	if test $$result = 1 ; then \
