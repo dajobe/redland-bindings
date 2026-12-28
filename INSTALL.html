@@ -356,6 +356,38 @@ or<code>ld.so.1</code> or <code>dyld</code> manual pages for details.
   make install
 </pre>
 
+<p>Each language interface is installed in the directory where that
+language looks for its modules, as the language itself reports it.
+This does not depend on <code>--prefix</code>: for example the Python
+files go to the system <code>site-packages</code> or
+<code>dist-packages</code> directory of the Python in use, whatever
+the prefix is.  To install somewhere else, use these when
+configuring:</p>
+
+<dl>
+<dt>Lua</dt>
+<dd><p><code>--with-lua-install-dir=DIR</code></p></dd>
+<dt>Perl</dt>
+<dd><p><code>--with-perl-makemaker-args</code>, such as
+<code>--with-perl-makemaker-args=INSTALL_BASE=DIR</code></p></dd>
+<dt>PHP</dt>
+<dd><p><code>--with-php-install-dir=DIR</code></p></dd>
+<dt>Python</dt>
+<dd><p>The <code>PYTHON_LIB</code> variable, as in
+<code>./configure --with-python PYTHON_LIB=DIR</code>, or
+<code>--with-python-get-python-lib-args</code> to have Python work
+out the directory for another prefix, as in
+<code>--with-python-get-python-lib-args='1,0,"/usr/local"'</code></p></dd>
+<dt>Ruby</dt>
+<dd><p><code>--with-ruby-install-dir=DIR</code> and
+<code>--with-ruby-arch-install-dir=DIR</code></p></dd>
+</dl>
+
+<p>The language then has to be told to look there, such as with
+<code>PYTHONPATH</code>, <code>PERL5LIB</code> or <code>RUBYLIB</code>.
+<code>make install DESTDIR=DIR</code> installs under a staging
+directory for making packages.</p>
+
 
 
 <h2>4. Using the library</h2>
