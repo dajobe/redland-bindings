@@ -549,6 +549,42 @@ class RasqalQueryTestCase (unittest.TestCase):
         self.assertTrue("no-such-directory/file" in raised.exception.value)
 
 
+    def testGraphFormats(self):
+        query = "CONSTRUCT {?x ?y ?z} WHERE {?x ?y ?z}"
+        for uri, name in (
+                (None, "rdfxml"),
+                ("http://www.w3.org/TR/rdf-syntax-grammar", "rdfxml"),
+                ("http://www.w3.org/ns/formats/N-Triples", "ntriples"),
+                ("http://www.w3.org/ns/formats/Turtle", "turtle")):
+            expect = Serializer(name=name).serialize_model_to_string(
+                    self.model)
+            for format_uri in (uri, uri and Uri(uri)):
+                self.assertEqual(self.results(query).to_string(format_uri),
+                                 expect)
+                self.assertEqual(self.write(self.results(query), format_uri),
+                                 (0, expect))
+        for uri in (self.json, Uri(self.json)):
+            self.assertRaises(RedlandError, self.results(query).to_string,
+                              uri)
+            self.assertRaises(RedlandError, self.write, self.results(query),
+                              uri)
+
+    def testBooleanFormats(self):
+        query = "ASK {?x ?y ?z}"
+        self.assertEqual(self.results(query).to_string(), "True")
+        for uri, expect in (
+                (self.formats[1][0], "<boolean>true</boolean>"),
+                (self.json, '"boolean" : true')):
+            for format_uri in (uri, Uri(uri)):
+                string = self.results(query).to_string(format_uri)
+                self.assertTrue(expect in string, string)
+                self.assertEqual(self.write(self.results(query), format_uri),
+                                 (0, string))
+        # The default format of a file is not the one of a string
+        rc, content = self.write(self.results(query))
+        self.assertTrue(rc == 0 and "<boolean>true</boolean>" in content)
+
+
 
 class RedlandCallbackCase(unittest.TestCase):
     """Python code called by librdf: message handlers, warnings, filters"""

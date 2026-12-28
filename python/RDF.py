@@ -2284,14 +2284,33 @@ class QueryResults(_Wrapper):
       return "turtle"
     return None
 
+  def _graph(self, format_uri):
+    """Return a Serializer for a syntax and a Model of the graph results."""
+    if (format_uri is None or
+        str(format_uri) == "http://www.w3.org/TR/rdf-syntax-grammar"):
+      # librdf does not find this serializer by the URI of RDF/XML, only
+      # the XMP one that has the same URI
+      serializer = Serializer(name = "rdfxml")
+    else:
+      serializer = Serializer(uri = format_uri)
+    model = Model(MemoryStorage())
+    model.add_statements(self.as_stream())
+    return (serializer, model)
+
   def to_file(self, name, format_uri=None, base_uri=None):
     """Serialize to filename name in syntax format_uri using the optional
        base URI.  Returns 0 on success.
 
        The URIs can be a Uri or string.  If no format_uri is given, the
-       default is the SPARQL query results XML format."""
+       default is RDF/XML for graph results and the SPARQL query results
+       XML format for others.  Graph results are written by a Serializer,
+       so RedlandError is raised if there is none for format_uri."""
     if isinstance(format_uri, str):
       format_uri = Uri(string = format_uri)
+    if self.is_graph():
+      (serializer, model) = self._graph(format_uri)
+      return serializer.serialize_model_to_file(name, model, base_uri)
+
     if format_uri is not None:
       rformat_uri = format_uri._reduri
     else:
@@ -2313,23 +2332,22 @@ class QueryResults(_Wrapper):
        Returns None if the syntax is not known.
 
        The URIs can be a Uri or string.  If no format_uri is given, the
-       default for variable bindings is the SPARQL query results XML format.
-       Graph results are always RDF/XML and boolean results are always
-       'True' or 'False'."""
-    if self.is_graph():
-      tmpmodel = Model(MemoryStorage())
-      tmpmodel.add_statements(self.as_stream())
-      serializer = Serializer()
-      return serializer.serialize_model_to_string(tmpmodel, base_uri)
-
-    if self.is_boolean():
-      return str(self.get_boolean())
-
-    if not self.is_bindings():
-      raise RedlandError("Unknown query result format cannot be written as a string")
-
+       default is RDF/XML for graph results, 'True' or 'False' for boolean
+       results and the SPARQL query results XML format for variable
+       bindings.  Graph results are written by a Serializer, so RedlandError
+       is raised if there is none for format_uri."""
     if isinstance(format_uri, str):
       format_uri = Uri(string = format_uri)
+    if self.is_graph():
+      (serializer, model) = self._graph(format_uri)
+      return serializer.serialize_model_to_string(model, base_uri)
+
+    if self.is_boolean():
+      if format_uri is None:
+        return str(self.get_boolean())
+    elif not self.is_bindings():
+      raise RedlandError("Unknown query result format cannot be written as a string")
+
     if format_uri is not None:
       rformat_uri = format_uri._reduri
     else:
