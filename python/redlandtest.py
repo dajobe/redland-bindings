@@ -351,21 +351,31 @@ class RasqalQueryTestCase (unittest.TestCase):
         self.assertTrue(count2 == 3, "Should have found three results in execution 2")
 
 
-#    def testSPARQLQueryTwiceOverwriteVar(self):
-#        q = SPARQLQuery("SELECT ?x ?y ?z WHERE {?x ?y ?z}")
-#        results = q.execute(self.model)
-#        count = 0
-#        for result in results:
-#	    print "result 1>",count,result
-#            count += 1
-#        self.assertTrue(count == 3, "Should have found three results in execution 1 not "+str(count))
-#
-#        results = q.execute(self.model)
-#        count = 0
-#        for result in results:
-#	    print "result 2>",count,result
-#            count += 1
-#        self.assertTrue(count == 3, "Should have found three results in execution 2 not "+str(count))
+    def testSPARQLQueryTwiceOverwriteVar(self):
+        # The old results are destroyed after the query is executed again
+        for execute in (lambda q: q.execute(self.model),
+                        lambda q: self.model.execute(q)):
+            q = SPARQLQuery("SELECT ?x ?y ?z WHERE {?x ?y ?z}")
+            for i in range(4):
+                results = execute(q)
+                count = 0
+                for result in results:
+                    count += 1
+                self.assertEqual(count, 3, "execution %d" % i)
+
+            q = SPARQLQuery("CONSTRUCT {?x ?y ?z} WHERE {?x ?y ?z}")
+            for i in range(4):
+                results = execute(q)
+                self.assertEqual(len(list(results.as_stream())), 3)
+            for i in range(4):
+                stream = execute(q).as_stream()
+                self.assertEqual(len(list(stream)), 3)
+
+    def testSPARQLQueryTwiceOverwriteVarWithStream(self):
+        q = SPARQLQuery("CONSTRUCT {?x ?y ?z} WHERE {?x ?y ?z}")
+        results = q.execute(self.model)
+        results = self.model.run_as_statements(q)
+        self.assertEqual(len(list(results)), 3)
 
     def testSPARQLQueryTriplesToString(self):
         q = SPARQLQuery("PREFIX dc: <http://purl.org/dc/elements/1.1/> CONSTRUCT {?a dc:title ?c} WHERE {?a dc:title ?c}")
@@ -597,8 +607,10 @@ def record(cls, name, freeing=None):
         freed.append(freeing or cls.__name__)
         free(object)
     setattr(cls, name, method)
-for cls in (RDF.Iterator, RDF.Stream, RDF.QueryResults):
+for cls in (RDF.Iterator, RDF.Stream):
     record(cls, "_free")
+# A Query frees the librdf results of its QueryResults
+record(RDF.Query, "_free_results", "QueryResults")
 # A Storage frees the librdf model that its Models share
 record(RDF.Storage, "_free_model", "Model")
 record(RDF.Storage, "_free_storage")

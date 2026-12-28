@@ -2073,6 +2073,8 @@ class Query(_Wrapper):
     if self._query is None:
       raise RedlandError("Query construction failed")
     self._stream_results = []
+    self._last_results = None
+    self._old_results = []
     self._own(self._query, _world)
 
   def __del__(self):
@@ -2083,9 +2085,19 @@ class Query(_Wrapper):
       self._release()
 
   def _free(self, query):
-    for results in self._stream_results:
+    for results in self._old_results + self._stream_results:
       self._free_results(results)
     self._free_query(query)
+
+  def _finish_results(self, results):
+    """Free the librdf results of a QueryResults that is finished."""
+    # The librdf results of a query all share the rows of its last
+    # execution, so freeing older ones would empty the current ones.
+    if results is self._last_results:
+      self._last_results=None
+      self._free_results(results)
+    else:
+      self._old_results.append(results)
 
   def _execute(self, model, function, *args):
     """Call the librdf function to execute this query on the Model."""
@@ -2093,8 +2105,12 @@ class Query(_Wrapper):
     previous=self._needs
     model._users+=1
     self._needs=(model,)
+    # Executing a query again frees the rows, so this can be done now
+    while self._old_results:
+      self._free_results(self._old_results.pop())
     try:
-      return function(*args)
+      self._last_results=function(*args)
+      return self._last_results
     finally:
       for needed in previous:
         needed._release()
@@ -2139,8 +2155,6 @@ class QueryResults(_Wrapper):
 
   """
 
-  _free = staticmethod(_Redland.librdf_free_query_results)
-
   def __init__(self,query,results):
     global _debug
     if _debug:
@@ -2149,6 +2163,9 @@ class QueryResults(_Wrapper):
     self._results = results
     self.first = True
     self._own(results, query)
+
+  def _free(self, results):
+    self._query._finish_results(results)
 
   def is_bindings(self):
     """Test if the query results format is variable bindings"""
