@@ -8,11 +8,10 @@ module Redland
 
     # Initialize a Uri
     #
-    #  uri = RDF::Redland::Uri.new('kris')
-    #  uri2 = RDF::Redland::Uri.new(uri)
+    #  uri = Redland::Uri.new('http://www.xmlns.com')
+    #  uri2 = Redland::Uri.new(uri)
     #  require 'uri'
-    #  uri = Uri.parse('http://www.xmlns.com')
-    #  uri_from_Uri = RDF::Redland::Uri.new(uri)
+    #  uri3 = Redland::Uri.new(URI.parse('http://www.xmlns.com'))
     def initialize(uri_string)
       case uri_string
       when String
@@ -21,6 +20,8 @@ module Redland
         @uri = Redland.librdf_new_uri_from_uri(uri_string.uri)
       when SWIG::TYPE_p_librdf_uri_s
         @uri = Redland.librdf_new_uri_from_uri(uri_string)
+      when URI
+        @uri = Redland.librdf_new_uri($world.world,uri_string.to_s)
       end
       if not @uri then raise RedlandError.new("Unable to create Uri") end
       ObjectSpace.define_finalizer(self,Uri.create_finalizer(@uri))
