@@ -88,6 +88,9 @@ sub new ($;$$$$) {
   my $reduri = undef;
   $language ||= "sparql";
 
+  # librdf requires a query string
+  return undef if !defined $query_string;
+
   if(defined $base_uri) {
     $redbaseuri=$base_uri->{URI};
   }
