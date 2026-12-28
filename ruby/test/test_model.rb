@@ -111,6 +111,21 @@ class TestModel < Test::Unit::TestCase
     end
   end
 
+  def test_yield_node_or_array()
+    model = Model.new()
+    s = Node.new(Uri.new('http://example.org/s'))
+    p = Node.new(Uri.new('http://example.org/p'))
+    model.add(s,p,'v')
+    value = Node.new('v')
+    iterator = proc do
+      NodeIterator.new(Redland.librdf_model_get_targets(model.model,s.node,p.node),model,s,p)
+    end
+    assert_equal([value],model.yield_node_or_array(iterator.call))
+    yielded = []
+    model.yield_node_or_array(iterator.call){|node| yielded << node}
+    assert_equal([value],yielded)
+  end
+
   def testcontext()
     store = HashStore.new('memory','thestore')
     model = Model.new(store)

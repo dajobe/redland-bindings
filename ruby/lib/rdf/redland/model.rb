@@ -358,8 +358,9 @@ module Redland
       end
     end
 
+    # Yield the nodes of a NodeIterator if a block is given.
+    # Otherwise return an array of the nodes
     def yield_node_or_array(iterator)
-      iterator = NodeIterator.new(my_iterator,self,source,target)
       if block_given?    
         while not iterator.end?
           yield iterator.current
