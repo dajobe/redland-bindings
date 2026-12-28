@@ -19,25 +19,47 @@
  *
 ]]--
 
+failures = 0;
+
+function check(ok, what)
+    if not ok then
+        print("FAILED: "..what);
+        failures = failures + 1;
+    end
+end
+
+function contains(str, text)
+    return str ~= nil and string.find(str, text, 1, true) ~= nil;
+end
+
+-- Test the module in the current directory and not an installed one
+package.cpath = "./?.so";
+
 print("Testing Redland...");
 require("redland");
 
 world = redland.librdf_new_world();
+check(world ~= nil, "create world");
 print("Redland world opened");
 
 storage = redland.librdf_new_storage(world,'hashes','dummy',"new=yes,hash-type='memory'");
+check(storage ~= nil, "create storage");
 print("Redland storage created");
 
 model = redland.librdf_new_model(world,storage,'');
+check(model ~= nil, "create model");
 print("Redland model created");
 
 parser = redland.librdf_new_parser(world,'rdfxml','application/rdf+xml',null);
+check(parser ~= nil, "create parser");
 print("Redland parser created");
 
 uri = redland.librdf_new_uri(world,'file:../data/dc.rdf');
 
 print("Parsing...");
-redland.librdf_parser_parse_into_model(parser,uri,uri,model);
+status = redland.librdf_parser_parse_into_model(parser,uri,uri,model);
+check(status == 0, "parse into model");
+check(redland.librdf_model_size(model) == 3, "model has 3 statements");
 print("Done...");
 
 redland.librdf_free_uri(uri);
@@ -57,7 +79,11 @@ while not(results == nil) and redland.librdf_query_results_finished(results) == 
         else
             nval = "(unbound)";
         end
-        print("  "..redland.librdf_query_results_get_binding_name(results, i).."="..(nval or "(nil)"));
+        name = redland.librdf_query_results_get_binding_name(results, i);
+        print("  "..name.."="..(nval or "(nil)"));
+        if name == "c" then
+            check(nval == '"Dave Beckett\'s Home Page"', "value of ?c");
+        end
     end
     print("}");
     redland.librdf_query_results_next(results);
@@ -66,6 +92,7 @@ end
 if not(results == nil) then
     print("Returned "..count.." results");
 end
+check(count == 1, "query returned 1 result");
 
 results = nil;
 
@@ -73,18 +100,26 @@ print "\nExecuting query again";
 results = redland.librdf_model_query_execute(model, query);
 if not(results == nil) then
   str = redland.librdf_query_results_to_string(results, nil, nil);
-  print("Query results serialized to an XML string size "..string.len(str).." bytes");
+  check(contains(str, "Dave Beckett's Home Page"), "query results as an XML string");
+  print("Query results serialized to an XML string size "..string.len(str or "").." bytes");
 else
-  print("Query results couldn't be serialized to an XML string");
+  check(false, "execute query again");
 end
 
 serializer = redland.librdf_new_serializer(world, "rdfxml", "", nil);
+check(serializer ~= nil, "create serializer");
 print("Redland serializer created");
 
 base = redland.librdf_new_uri(world, "http://example.org/base.rdf");
 
 print("Serializing...");
-redland.librdf_serializer_serialize_model_to_file(serializer,'./test-out.rdf',base,model);
+status = redland.librdf_serializer_serialize_model_to_file(serializer,'./test-out.rdf',base,model);
+check(status == 0, "serialize model to file");
+file = io.open("./test-out.rdf");
+check(file ~= nil and contains(file:read("*a"), "Dave Beckett's Home Page"), "content of the serialized file");
+if file then
+    file:close();
+end
 print("Done...");
 
 redland.librdf_free_serializer(serializer);
@@ -94,5 +129,10 @@ redland.librdf_free_uri(base);
 redland.librdf_free_model(model);
 
 redland.librdf_free_storage(storage);
+
+if failures > 0 then
+    print(failures.." tests FAILED");
+    os.exit(1);
+end
 
 print("Done");
