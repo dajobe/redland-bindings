@@ -66,6 +66,22 @@ class TestModel < Test::Unit::TestCase
   end
   
 
+  def test_statements()
+    model = Model.new(HashStore.new('memory','thestore'))
+    assert_equal([],model.statements)
+    s = Uri.new('http://example.org/s')
+    p = Uri.new('http://example.org/p')
+    context = Uri.new('http://example.org/context')
+    model.add(s,p,'1')
+    model.add(s,p,'2',context)
+    expected = [Statement.new(s,p,'1').to_s,Statement.new(s,p,'2').to_s]
+    assert_equal(expected,model.statements.map{|st| st.to_s}.sort)
+    assert_equal([Statement.new(s,p,'2')],model.statements(context))
+    yielded = []
+    model.statements{|st| yielded << st.to_s}
+    assert_equal(expected,yielded.sort)
+  end
+
   def testcontext()
     store = HashStore.new('memory','thestore')
     model = Model.new(store)

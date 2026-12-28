@@ -225,8 +225,10 @@ module Redland
     end
 
     # Yield the statements if a block is given.
+    # Otherwise return an array of the statements
     def statements(context = nil)
       stream = self.as_stream(context)
+      return get_statement_array(stream) if not block_given?
       while not stream.end?
         yield stream.current
         stream.next
