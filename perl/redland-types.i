@@ -11,6 +11,17 @@
                                  $owner ? SWIG_SHADOW : 0));
 }
 
+/* The typemap that SWIG has for these does not accept numbers */
+%typemap(in,noblock=1,fragment="SWIG_AsCharPtrAndSize")
+    char * (int res, char *buf = 0, int alloc = 0),
+    char const * (int res, char *buf = 0, int alloc = 0) {
+  res = SWIG_AsCharPtrAndSize(librdf_perl_string_value($input), &buf, NULL, &alloc);
+  if(!SWIG_IsOK(res)) {
+    %argument_fail(res, "$type", $symname, $argnum);
+  }
+  $1 = %reinterpret_cast(buf, $1_ltype);
+}
+
 /* A message handler that died is raised as an error in perl after the C
  * function has returned.  A new object that the function returned is freed
  * first, since perl will not see it.

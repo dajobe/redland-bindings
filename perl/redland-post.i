@@ -44,6 +44,29 @@ librdf_perl_raise_error(void)
 }
 
 
+/* Called by the SWIG wrappers to get the perl value to use for a C string.
+ * SWIG only accepts strings, so return a new temporary string for a number.
+ */
+static SV*
+librdf_perl_string_value(SV* sv)
+{
+  /* Get the value of a tied variable once */
+  if(SvMAGICAL(sv))
+    sv=sv_mortalcopy(sv);
+
+  if(SvOK(sv) && !SvPOK(sv) && !SvROK(sv) && SvTYPE(sv) != SVt_PVGV) {
+    STRLEN len;
+    const char* string=SvPV(sv, len);
+    SV* copy=sv_2mortal(newSVpvn(string, len));
+    if(SvUTF8(sv))
+      SvUTF8_on(copy);
+    sv=copy;
+  }
+
+  return sv;
+}
+
+
 /*
  * calls a perl subroutine defined as:
  *   RDF::Redland::World::message($$)

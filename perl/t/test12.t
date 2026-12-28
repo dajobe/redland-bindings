@@ -57,6 +57,37 @@ returns('node from URI string 0', '<0>',
 returns('node from an empty URI string', 'died',
         sub { eval { RDF::Redland::Node->new_from_uri_string('') }; 'died' if $@ });
 
+# Numbers can be used as strings
+returns('node from 42', '"42"', sub { RDF::Redland::Node->new(42)->as_string });
+returns('node from 0', '"0"', sub { RDF::Redland::Node->new(0)->as_string });
+returns('literal node from -1.5', '"-1.5"',
+        sub { RDF::Redland::LiteralNode->new(-1.5)->as_string });
+returns('literal node from a number used as a string', '"7"', sub {
+  my $number=7;
+  my $string="$number";
+  RDF::Redland::LiteralNode->new($number)->as_string;
+});
+returns('literal node from a reference', 'died', sub {
+  eval { RDF::Redland::LiteralNode->new([]) };
+  'died' if $@;
+});
+
+my $feature='http://feature.librdf.org/raptor-scanForRDF';
+my $parser=RDF::Redland::Parser->new('rdfxml');
+returns('setting a parser feature to 1', 0,
+        sub { $parser->feature($feature, 1) });
+returns('getting a parser feature', '1',
+        sub { $parser->feature($feature)->literal_value });
+
+{
+  package TiedNumber;
+  sub TIESCALAR { my $count=0; bless(\$count, shift) }
+  sub FETCH { ++${$_[0]} }
+}
+tie(my $tied, 'TiedNumber');
+returns('literal node from a tied number', '"1"',
+        sub { RDF::Redland::LiteralNode->new($tied)->as_string });
+
 print "1..$test\n";
 
 exit 0;
