@@ -52,7 +52,8 @@ SWIG_OPTS=-I$(srcdir)
 $(LUA_PACKAGE)_wrap.c: @REDLAND_SWIG_DEPS@
 	swig -lua -v $(SWIG_OPTS) -module $(LUA_PACKAGE) -o $@ @REDLAND_SWIG@
 
-$(LUA_PACKAGE)_wrap.o: $(LUA_PACKAGE)_wrap.c
+# Makefile has the flags for the Lua version that configure was run with
+$(LUA_PACKAGE)_wrap.o: $(LUA_PACKAGE)_wrap.c Makefile
 	$(CC) $(DEFS) $(LUA_CFLAGS) $(SWIG_OPTS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(STANDARD_CFLAGS) -fPIC -DPIC `test -f $(LUA_PACKAGE)_wrap.c || echo '$(srcdir)/'`$(LUA_PACKAGE)_wrap.c -c -o $@
 
 $(LUA_PACKAGE).$(LUA_SO_SUFFIX): $(LUA_PACKAGE)-stamp
