@@ -25,7 +25,10 @@ module Redland
     attr_reader :handle
     
     # create a new Parser. if no name is given, it defaults to parsing RDF/XML syntax
-    def initialize(name='rdfxml',mime_type="application/rdf+xml",uri=nil,context=nil)
+    # name - the parser name
+    # mime_type - the MIME type of the syntax. The parser must have it if given
+    # uri - URI of the syntax. The parser must have it if given
+    def initialize(name='rdfxml',mime_type=nil,uri=nil,context=nil)
       @context = nil
       @idents = []
       uri=uri.uri if uri

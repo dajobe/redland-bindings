@@ -105,6 +105,27 @@ TRIPLES
     assert_equal('Director of NAS Implementation Program', model.object(jack,@foaf['title']).to_s)
   end
 
+  # The name is enough to find a parser
+  def test_parser_names()
+    [['turtle','<a> <b> "c" .'],
+     ['ntriples','<http://example.org/a> <http://example.org/b> "c" .'],
+     ['rdfxml',@data_rdf_string]].each do |name,string|
+      model = Model.new()
+      assert(Parser.new(name).parse_string_into_model(model,string,'http://example.org/'))
+      assert(model.size > 0,name)
+    end
+    assert_raise(RedlandError){ Parser.new('bogus') }
+    assert_raise(RedlandError){ Parser.new('turtle','application/rdf+xml') }
+  end
+
+  def test_default_parser()
+    [Parser.new,Parser.new(nil),Parser.new('')].each do |parser|
+      model = Model.new()
+      assert(parser.parse_string_into_model(model,@data_rdf_string,'http://xml.com'))
+      check_foaf_model(model)
+    end
+  end
+
   def test_parse_string_into_model
     model = Model.new()
     parser = Parser.new()

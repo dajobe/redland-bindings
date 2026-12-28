@@ -7,9 +7,9 @@ module Redland
 
     # Constructor - create a new Serializer object
     # name -  the serializer factory name
-    # mime_type -  the MIME type of the syntax
-    # uri -  URI of syntax
-    def initialize(name='rdfxml',mime_type="application/rdf+xml",uri=nil)
+    # mime_type -  the MIME type of the syntax. The serializer must have it if given
+    # uri -  URI of syntax. The serializer must have it if given
+    def initialize(name='rdfxml',mime_type=nil,uri=nil)
       uri = uri.uri if uri
       @serializer = Redland.librdf_new_serializer($world.world,name,mime_type,uri)
       raise RedlandError.new("Serializer construction failed") if !@serializer
@@ -19,7 +19,7 @@ module Redland
     # Create a NTriples serializer
     # uri -  URI of syntax
     def Serializer.ntriples(uri=nil)
-      return Serializer.new('ntriples','text/plain',uri)
+      return Serializer.new('ntriples',nil,uri)
     end
 
     # You shouldn't use this. Used internally for cleanup.

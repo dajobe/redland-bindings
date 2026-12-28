@@ -34,6 +34,22 @@ class TestSerializer < Test::Unit::TestCase
     fdata = IO::read('out_namespace.rdf')
     assert(fdata == string)
   end
+
+  # The name is enough to find a serializer
+  def test_serializer_names()
+    model = Model.new()
+    model.add(Uri.new('http://example.org/a'),Uri.new('http://example.org/b'),'c')
+    ntriples = %Q{<http://example.org/a> <http://example.org/b> "c" .\n}
+    [Serializer.ntriples,Serializer.new('ntriples')].each do |serializer|
+      assert_equal(ntriples,serializer.model_to_string(nil,model))
+    end
+    assert_match(/^@prefix /,Serializer.new('turtle').model_to_string(nil,model))
+    [Serializer.new,Serializer.new(nil),Serializer.new('rdfxml')].each do |serializer|
+      assert_match(/<rdf:RDF /,serializer.model_to_string(nil,model))
+    end
+    assert_raise(RedlandError){ Serializer.new('bogus') }
+    assert_raise(RedlandError){ Serializer.new('turtle','application/rdf+xml') }
+  end
   
 
 end
