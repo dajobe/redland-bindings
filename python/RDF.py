@@ -2276,13 +2276,22 @@ class QueryResults(_Wrapper):
     if self._results:
       self._release()
 
+  def _format_name(self, format_uri):
+    """Return the name to give librdf with a format URI, usually None."""
+    # Rasqal 0.9.33 crashes if it is given only the URI of this format
+    if (format_uri is not None and
+        str(format_uri) == "http://www.w3.org/TeamSubmission/turtle/"):
+      return "turtle"
+    return None
+
   def to_file(self, name, format_uri=None, base_uri=None):
-    """Serialize to filename name in syntax format_uri using the optional base URI."""
+    """Serialize to filename name in syntax format_uri using the optional
+       base URI.  Returns 0 on success.
+
+       The URIs can be a Uri or string.  If no format_uri is given, the
+       default is the SPARQL query results XML format."""
     if isinstance(format_uri, str):
       format_uri = Uri(string = format_uri)
-    else:
-      format_uri = None
-
     if format_uri is not None:
       rformat_uri = format_uri._reduri
     else:
@@ -2294,10 +2303,19 @@ class QueryResults(_Wrapper):
       rbase_uri = base_uri._reduri
     else:
       rbase_uri = None
-    return Redland.librdf_query_results_to_file(self._results, name, rformat_uri, rbase_uri)
+    # librdf_query_results_to_file uses the filename as the format name
+    return Redland.librdf_python_query_results_to_file(_world._world,
+      self._results, name, self._format_name(format_uri), rformat_uri,
+      rbase_uri)
 
   def to_string(self, format_uri=None, base_uri=None):
-    """Serialize to a string syntax format_uri using the optional base URI."""
+    """Serialize to a string syntax format_uri using the optional base URI.
+       Returns None if the syntax is not known.
+
+       The URIs can be a Uri or string.  If no format_uri is given, the
+       default for variable bindings is the SPARQL query results XML format.
+       Graph results are always RDF/XML and boolean results are always
+       'True' or 'False'."""
     if self.is_graph():
       tmpmodel = Model(MemoryStorage())
       tmpmodel.add_statements(self.as_stream())
@@ -2309,12 +2327,9 @@ class QueryResults(_Wrapper):
 
     if not self.is_bindings():
       raise RedlandError("Unknown query result format cannot be written as a string")
-    
+
     if isinstance(format_uri, str):
       format_uri = Uri(string = format_uri)
-    else:
-      format_uri = None
-
     if format_uri is not None:
       rformat_uri = format_uri._reduri
     else:
@@ -2326,8 +2341,8 @@ class QueryResults(_Wrapper):
     else:
       rbase_uri = None
 
-    return Redland.librdf_query_results_to_string(self._results,
-                                                  rformat_uri, rbase_uri)
+    return Redland.librdf_query_results_to_string2(self._results,
+      self._format_name(format_uri), None, rformat_uri, rbase_uri)
 
   def __str__(self):
     """Serialize to string syntax format."""

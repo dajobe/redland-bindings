@@ -21,6 +21,9 @@
  * 
  */
 
+#include <errno.h>
+#include <string.h>
+
 void librdf_python_world_init(librdf_world *world);
 
 PyObject*
@@ -358,6 +361,41 @@ librdf_python_logger_handler(void *user_data, librdf_log_message *log_msg)
   
   return librdf_python_message_handler((log_msg->level < LIBRDF_LOG_ERROR),
                                        log_msg->message);
+}
+
+
+/*
+ * writes query results to a file.  This is librdf_query_results_to_file2
+ * except that it does not use the name of the file as the name of the format
+ */
+static int
+librdf_python_query_results_to_file(librdf_world *world,
+                                    librdf_query_results *query_results,
+                                    const char *filename,
+                                    const char *format_name,
+                                    librdf_uri *format_uri,
+                                    librdf_uri *base_uri)
+{
+  FILE *fh;
+  int status;
+
+  fh=fopen(filename, "w+");
+  if(!fh) {
+    librdf_log(world, 0, LIBRDF_LOG_ERROR, LIBRDF_FROM_QUERY, NULL,
+               "failed to open file '%s' for writing - %s",
+               filename, strerror(errno));
+    return 1;
+  }
+
+  status=librdf_query_results_to_file_handle2(query_results, fh, format_name,
+                                              NULL, format_uri, base_uri);
+  if(fclose(fh) && !status) {
+    librdf_log(world, 0, LIBRDF_LOG_ERROR, LIBRDF_FROM_QUERY, NULL,
+               "failed to write file '%s' - %s", filename, strerror(errno));
+    status=1;
+  }
+
+  return status;
 }
 
 

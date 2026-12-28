@@ -487,6 +487,68 @@ class RasqalQueryTestCase (unittest.TestCase):
         s = r.to_string()
         self.assertTrue(len(s) == expect, "to_string should have returned "+str(expect)+" not " + str(len(s)))
 
+    # Formats that Rasqal writes and how their documents start
+    json = "http://www.w3.org/ns/formats/SPARQL_Results_JSON"
+    formats = ((None, "<?xml"),
+               ("http://www.w3.org/2005/sparql-results#", "<?xml"),
+               (json, "{"),
+               ("http://www.w3.org/ns/formats/SPARQL_Results_CSV", "x,y,z"),
+               ("http://www.w3.org/TeamSubmission/turtle/", "@prefix"))
+
+    def results(self, query="SELECT ?x ?y ?z WHERE {?x ?y ?z}"):
+        return SPARQLQuery(query).execute(self.model)
+
+    def write(self, results, *args, **kwargs):
+        """Return the result of to_file and what is in the file"""
+        name = kwargs.pop("name", "results.txt")
+        cwd = os.getcwd()
+        directory = tempfile.mkdtemp()
+        try:
+            os.chdir(directory)
+            rc = results.to_file(name, *args, **kwargs)
+            with io.open(name, encoding="utf-8", newline="") as f:
+                return rc, f.read()
+        finally:
+            os.chdir(cwd)
+            shutil.rmtree(directory)
+
+    def testResultsFormats(self):
+        for uri, start in self.formats:
+            for format_uri in (uri, uri and Uri(uri)):
+                string = self.results().to_string(format_uri)
+                self.assertEqual(string[:len(start)], start, uri)
+                self.assertTrue("Dave Beckett" in string, uri)
+                rc, content = self.write(self.results(), format_uri)
+                self.assertEqual(rc, 0, uri)
+                if start != "@prefix":
+                    # Turtle has new blank node identifiers each time
+                    self.assertEqual(content, string)
+                self.assertEqual(content[:len(start)], start, uri)
+                self.assertTrue("Dave Beckett" in content, uri)
+
+        for bad in ("http://example.org/bad", Uri("http://example.org/bad")):
+            self.assertTrue(self.results().to_string(bad) is None)
+            self.assertEqual(self.write(self.results(), bad), (1, ""))
+
+    def testResultsBaseUri(self):
+        for base in ("http://example.org/", Uri("http://example.org/")):
+            string = self.results().to_string(self.json, base)
+            self.assertEqual(string[0], "{")
+            self.assertEqual(self.write(self.results(), self.json, base),
+                             (0, string))
+
+    def testResultsFileName(self):
+        # A file can have the name of a format
+        for name in ("xml", "json", "turtle", "results.txt"):
+            for uri, start in self.formats:
+                rc, content = self.write(self.results(), uri, name=name)
+                self.assertEqual((rc, content[:len(start)]), (0, start),
+                                 (name, uri))
+        with self.assertRaises(RedlandError) as raised:
+            self.results().to_file("no-such-directory/file")
+        self.assertTrue("no-such-directory/file" in raised.exception.value)
+
+
 
 class RedlandCallbackCase(unittest.TestCase):
     """Python code called by librdf: message handlers, warnings, filters"""
