@@ -23,7 +23,7 @@ use strict;
 use RDF::Redland;
 
 $|=1;
-print "1..2\n";
+print "1..5\n";
 
 my $test=1;
 
@@ -40,5 +40,18 @@ result(!defined $query, "query with an undef query string was created");
 
 $query=RDF::Redland::Query->new;
 result(!defined $query, "query with no query string was created");
+
+# Models made with a hash of options
+for my $options ({ name => 'value', other => q{it's a \ value}, none => undef },
+                 {}, undef) {
+  my $storage=RDF::Redland::Storage->new('memory', '', '');
+  my $model=eval { RDF::Redland::Model->new_with_options($storage, $options) };
+  my $error=$@;
+  $model->add(RDF::Redland::URINode->new('http://example.org/s'),
+              RDF::Redland::URINode->new('http://example.org/p'),
+              RDF::Redland::LiteralNode->new('value')) if $model;
+  my $size=$model ? $model->size : "no model and no";
+  result($size eq '1', "model with options has $size statements, not 1 $error");
+}
 
 exit 0;

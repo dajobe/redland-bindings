@@ -118,8 +118,17 @@ sub new_with_options ($$$) {
   my $class = ref($proto) || $proto;
 
   return _new_on_storage($class, $storage, sub {
-    my $options_hash=RDF::Redland::Hash->new_from_perl_hash($options);
-    &RDF::Redland::CORE::librdf_new_model_with_options($storage->{STORAGE},$options_hash->{HASH});
+    # librdf can make its kind of hash from an options string
+    my(@options)=();
+    for my $key (grep { defined $options->{$_} } keys %{$options || {}}) {
+      my $value=$options->{$key};
+      $value =~ s/([\\'])/\\$1/g;
+      push(@options, "$key='$value'");
+    }
+    my $hash=&RDF::Redland::CORE::librdf_new_hash_from_string($RDF::Redland::World->{WORLD},undef,join(',', @options));
+    my $model=&RDF::Redland::CORE::librdf_new_model_with_options($RDF::Redland::World->{WORLD},$storage->{STORAGE},$hash);
+    &RDF::Redland::CORE::librdf_free_hash($hash);
+    $model;
   });
 }
 
