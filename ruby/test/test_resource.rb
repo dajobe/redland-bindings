@@ -28,6 +28,27 @@ class TestResource < Test::Unit::TestCase
     #resource.get_properties(){|p,o| puts "#{p}:#{o}" }
   end
 
+  # A Resource makes a model only if it needs one
+  def test_resource_without_model()
+    made = 0
+    original = Redland.method(:librdf_new_model)
+    Redland.define_singleton_method(:librdf_new_model){|*args| made += 1; original.call(*args)}
+    begin
+      resource = Resource.new('http://www.faa.gov/DominicSisneros')
+      assert_equal('http://www.faa.gov/DominicSisneros',resource.to_s)
+      assert_equal(0,made)
+      resource.add_property(@foaf['name'],'Dominic')
+      assert_equal('Dominic',resource.get_property(@foaf['name']).to_s)
+      assert_equal(1,resource.model.size)
+      assert_same(resource.model,resource.model)
+      assert_equal(1,made)
+    ensure
+      Redland.define_singleton_method(:librdf_new_model,original)
+    end
+    model = Model.new()
+    assert_same(model,Resource.new('http://www.faa.gov/',model).model)
+  end
+
   def test_get_resource()
     model = Model.new()
     resource = model.create_resource("http://www.faa.gov/DominicSisneros")

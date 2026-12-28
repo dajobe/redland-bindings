@@ -8,10 +8,10 @@ module Redland
     # The internal librdf_node
     attr_reader :node
     
-    # The internal model this Resource is connected to
-    attr_reader :model
-
     # Create a Redland::Resource.  Arg can be a String, or a Redland::Uri
+    #
+    # model - the model to find and change the properties of the resource in.
+    # If none is given, the Resource gets one of its own when it needs it.
     # 
     def initialize(arg=nil,model=nil,new_node=true)
       @context = nil
@@ -31,14 +31,19 @@ module Redland
       raise RedlandError.new("Node construction failed") if not @node
       ObjectSpace.define_finalizer(self,Node.create_finalizer(@node))
 
-      model ||= Model.new
       @model = model
+    end
+
+    # The internal model this Resource is connected to
+    def model
+      @model ||= Model.new
+      return @model
     end
 
     # Answer model.find(self,p,nil) in the associated model.  If there are several 
     # such statements, any one of them may be returned
     def get_property(p)
-      @model.object(self,p)
+      self.model.object(self,p)
     end
 
 
@@ -58,7 +63,7 @@ module Redland
     #   puts "Nicknames are"
     #     resource.get_properties(FOAF_NICK){|o| puts o}
     def get_properties(pred=nil)
-      statements = @model.find(self,pred,nil)
+      statements = self.model.find(self,pred,nil)
       if pred
         if block_given?
           statements.each{|st| yield st.object}
@@ -74,15 +79,15 @@ module Redland
     # Finds all objects of a given predicate. Takes an optional block,
     # yielding each statement if given.
     def object_of_predicate(pred = nil)
-      # statements = @model.find(nil,pred,self)
+      # statements = self.model.find(nil,pred,self)
       if pred
         if block_given?
-          @model.subjects(pred,self){|sub| yield sub}
+          self.model.subjects(pred,self){|sub| yield sub}
         else
-          return @model.subjects(pred,self)
+          return self.model.subjects(pred,self)
         end
       else
-        statements = @model.find(nil,nil,self)
+        statements = self.model.find(nil,nil,self)
         return statements if not block_given?
         statements.each { |st| yield st.subject,st.predicate}
       end
@@ -92,21 +97,21 @@ module Redland
     # resource and p as the predicate and o as the object
     # same as Model.add(this,p,o)
     def add_property(p,o,context=nil)
-      @model.add(self,p,o,context)
+      self.model.add(self,p,o,context)
       return self
     end
 
     # Removes the property from the model with the predicate
     # pred and optional context
     def delete_property(pred,context=nil)
-      @model.delete(self,pred,self.get_property(pred),context)
+      self.model.delete(self,pred,self.get_property(pred),context)
       return self
     end
 
     # Removes all of the properties from the model with this
     # resource as the subject
     def delete_properties()
-      self.get_properties().each{|st| @model.delete_statement(st)}
+      self.get_properties().each{|st| self.model.delete_statement(st)}
     end
 
     # Determine if this resource is of a given type
