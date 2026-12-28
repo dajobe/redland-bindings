@@ -236,35 +236,36 @@ module Redland
 
   end
 
-  # Class for parsing a file
-  class ContextParser
-    require 'uri'
+  # A Parser for one file.  The context of the statements from the file is the
+  # URI of the file.
+  #
+  #   parser = ContextParser.new('one.nt','ntriples')
+  #   parser.parse_into_model(model)
+  class ContextParser < Parser
 
     # Create a new ContextParser for a file
-    def initialize(file)
-      case file
-      when String
-        file = file.expand_path(file)
-        raise RedlandError("File doesn't exist") unless File.file?(file)
-        @uri == Uri.new(file)
-      when File
+    # file - the name of the file, or a File
+    # name, mime_type, syntax_uri - the syntax, see Parser.new
+    def initialize(file,name='rdfxml',mime_type=nil,syntax_uri=nil)
+      path = File.expand_path(file)
+      raise RedlandError.new("File doesn't exist") unless File.file?(path)
+      librdf_uri = Redland.librdf_new_uri_from_filename($world.world,path)
+      begin
+        @uri = Uri.new(librdf_uri)
+      ensure
+        Redland.librdf_free_uri(librdf_uri) if librdf_uri
       end
-      @parser = Redland.librdf_new_parser($world.world,name,mime_type,@uri.uri,@uri.uri)
-      raise RedlandError.new("Parser construction failed") if !@parser
-      @handle = LibrdfHandle.new(@parser,:librdf_free_parser)
-      ObjectSpace.define_finalizer(self,Parser.create_finalizer(@handle))
-      
+      super(name,mime_type,syntax_uri,@uri)
     end
 
-    # Parse a file into a model (?? confirm - why doesn't it use most of it's args)
-    def parse_into_model(model,string,base_uri)
-      super(model,@uri,nil,@uri)
+    # Parse the file into a model.  The arguments are those of
+    # Parser#parse_into_model, but only the model is needed.
+    def parse_into_model(model,uri=nil,base_uri=nil,context=@context)
+      super(model,uri || @uri,base_uri,context)
     end
 
-    
   end
 
-  
 end #module Redland
 
 #end

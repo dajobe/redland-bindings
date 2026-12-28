@@ -1,4 +1,5 @@
 require 'test/unit'
+require 'tmpdir'
 require 'rdf/redland'
 
 class TestParser < Test::Unit::TestCase
@@ -162,6 +163,36 @@ TRIPLES
     parser.parse_into_model(model,'file:./one.nt')
     assert_equal([Node.new(context)],model.contexts)
     assert_nil(Parser.new.context)
+  end
+
+  def test_context_parser()
+    st = Statement.new(Uri.new('http://example.org/dom'),
+                       Uri.new('http://example.org/project'),'2334')
+    # The library must percent-encode the name of the file
+    Dir.mktmpdir do |dir|
+      path = File.join(dir,'one file.nt')
+      File.write(path,File.read('one.nt'))
+      File.open(path) do |file|
+        [path,file].each do |arg|
+          model = Model.new(HashStore.new('memory','thestore'))
+          assert_equal(0,ContextParser.new(arg,'ntriples').parse_into_model(model))
+          assert_equal([st],model.triples)
+          contexts = model.contexts.map{|context| context.to_s}
+          assert_equal(1,contexts.size)
+          assert_match(%r{\Afile:/.*/one%20file\.nt\z},contexts[0])
+        end
+      end
+    end
+  end
+
+  # The default syntax is RDF/XML like that of Parser
+  def test_context_parser_syntax()
+    model = Model.new(HashStore.new('memory','thestore'))
+    ContextParser.new('triples.rdf').parse_into_model(model)
+    assert(model.size > 0)
+    assert_raise(RedlandError){ ContextParser.new('missing.rdf') }
+    assert_raise(RedlandError){ ContextParser.new('.') }
+    assert_raise(RedlandError){ ContextParser.new('one.nt','bogus') }
   end
 
   def test_string_needs_base_uri()
