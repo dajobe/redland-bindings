@@ -94,7 +94,7 @@ sub new ($;$$$$) {
   my $redbaseuri=$base_uri ? $base_uri->{URI} : undef;
   my $reduri=$uri ? $uri->{URI} : undef;
 
-  $self->{QUERY}=&RDF::Redland::CORE::librdf_new_query($RDF::Redland::World->{WORLD},$language,$reduri,$query_string,$redbaseuri);
+  $self->{QUERY}=&RDF::Redland::CORE::librdf_new_query($RDF::Redland::World->{WORLD},$language,$reduri,&RDF::Redland::_utf8_string($query_string),$redbaseuri);
   return undef if !$self->{QUERY};
   $self->{HANDLE}=&RDF::Redland::_new_handle($self->{QUERY},\&RDF::Redland::CORE::librdf_free_query);
 

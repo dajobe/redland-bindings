@@ -117,6 +117,32 @@ sub _argument ($$) {
 }
 
 
+# Internal function to get the string to give to librdf, which needs UTF-8,
+# for a string of text.  See CHARACTER ENCODING below.
+#
+# SWIG passes on the bytes that perl holds.  They are UTF-8 for a string
+# that has the perl UTF8 flag.  Other strings are left alone if they are
+# already UTF-8 and otherwise are converted from Latin-1.
+sub _utf8_string ($) {
+  my $string=shift;
+  return $string if !defined $string || ref $string ||
+    utf8::is_utf8($string) || $string !~ /[^\x00-\x7f]/;
+  # This fails and changes nothing if the bytes are not UTF-8
+  my $copy=$string;
+  utf8::upgrade($string) if !utf8::decode($copy);
+  return $string;
+}
+
+# The same for a document to parse.  XML that names its encoding is not
+# changed because the XML parser converts it.
+sub _utf8_document ($) {
+  my $string=shift;
+  return $string
+    if defined $string && $string =~ /^\s*<\?xml\s[^>]*?\sencoding\s*=/;
+  return &_utf8_string($string);
+}
+
+
 # Internal functions for freeing librdf objects.
 #
 # When perl exits it first clears every reference to an object, in no
@@ -197,6 +223,51 @@ L<RDF::Redland::Storage>, L<RDF::Redland::Parser>,
 L<RDF::Redland::Query>, L<RDF::Redland::QueryResults>,
 L<RDF::Redland::Iterator>, L<RDF::Redland::Stream>
 and L<RDF::Redland::RSS>.
+
+=head1 CHARACTER ENCODING
+
+Redland uses UTF-8 for all text.  A string of text given to a method, such
+as a literal, a URI, a query or content to parse, can be any of these:
+
+=over
+
+=item *
+
+A string of perl characters, such as the result of decoding input.  This
+is the best kind to use.
+
+=item *
+
+A string of bytes that is already encoded in UTF-8, such as the content of
+a file that was read without decoding it.
+
+=item *
+
+A string of bytes in ISO Latin-1.  This is what perl uses for a string
+like "caf\xe9" in which no character is above 255, unless something made
+perl store it in another way.
+
+=back
+
+Perl does not record which of the last two kinds a string is, so a string
+of bytes that is valid UTF-8 is always used as UTF-8.  Latin-1 text can be
+valid UTF-8 by chance, for example "\xc3\xa9" which is either two Latin-1
+characters or one encoded in UTF-8.  Use utf8::upgrade on a string of
+Latin-1 text that could look like that.
+
+There is one exception.  XML content to parse that starts with an XML
+declaration giving an encoding is passed on as it is, so it must be bytes
+in that encoding.  Do not decode it first unless the encoding is UTF-8.
+
+Names of files and storages, and storage options, are never converted.
+
+The methods as_string and literal_value of L<RDF::Redland::Node> and
+as_string of L<RDF::Redland::URI> return strings of perl characters.
+Other methods that return text, such as as_string of
+L<RDF::Redland::Statement>, to_string of L<RDF::Redland::Model> and
+serialize_model_to_string of L<RDF::Redland::Serializer>, return bytes
+encoded in UTF-8 that can be written to a file as they are.  The method
+literal_value_as_latin1 of L<RDF::Redland::Node> returns bytes in Latin-1.
 
 =head1 STATIC METHODS
 

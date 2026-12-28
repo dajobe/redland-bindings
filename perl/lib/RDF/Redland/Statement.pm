@@ -88,7 +88,7 @@ sub new ($;$$$) {
         die "Cannot make a Node from an object of class $class\n"
           unless $node;
       } elsif(defined $arg) {
-        $node=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$arg);
+        $node=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},&RDF::Redland::_utf8_string($arg));
       }
       push(@nodes, RDF::Redland::Node->_new_from_object($node,1));
     }

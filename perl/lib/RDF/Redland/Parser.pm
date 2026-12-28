@@ -159,7 +159,8 @@ sub parse_into_model ($$$$;$) {
 =item parse_string_as_stream STRING BASE_URI
 
 Parse the syntax in I<STRING> with required base
-RDF::Redland::URI I<BASE_URI>.
+RDF::Redland::URI I<BASE_URI>.  See L<RDF::Redland/"CHARACTER ENCODING">
+for the encodings that I<STRING> can use.
 
 Returns an RDF::Redland::Stream of RDF::Redland::Statement objects or
 undef on failure.
@@ -170,7 +171,7 @@ sub parse_string_as_stream ($$$) {
   my($self,$string,$base_uri)=@_;
   $base_uri=&RDF::Redland::URI::_argument($base_uri);
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
-  my $stream=&RDF::Redland::CORE::librdf_parser_parse_string_as_stream($self->{PARSER},$string, $rbase_uri);
+  my $stream=&RDF::Redland::CORE::librdf_parser_parse_string_as_stream($self->{PARSER},&RDF::Redland::_utf8_document($string), $rbase_uri);
   return undef if !$stream;
   return new RDF::Redland::Stream($stream,$self);
 }
@@ -178,7 +179,9 @@ sub parse_string_as_stream ($$$) {
 =item parse_string_into_model STRING BASE_URI MODEL [HANDLER]
 
 Parse the syntax in I<STRING> with required base
-RDF::Redland::URI I<BASE_URI> into RDF::Redfland::Model I<MODEL>.
+RDF::Redland::URI I<BASE_URI> into RDF::Redland::Model I<MODEL>.  See
+L<RDF::Redland/"CHARACTER ENCODING"> for the encodings that I<STRING> can
+use.
 
 If the optional I<HANDLER> is given, it is a reference to a sub with the signature
   sub handler($$$$$$$$$) {
@@ -197,7 +200,7 @@ sub parse_string_into_model ($$$$;$) {
   # The previous handler is restored on return, including when this dies
   local $RDF::Redland::Log_Sub=$handler if $handler;
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
-  my $rc=&RDF::Redland::CORE::librdf_parser_parse_string_into_model($self->{PARSER},$string,$rbase_uri,$model->{MODEL});
+  my $rc=&RDF::Redland::CORE::librdf_parser_parse_string_into_model($self->{PARSER},&RDF::Redland::_utf8_document($string),$rbase_uri,$model->{MODEL});
   return $rc;
 }
 

@@ -223,6 +223,7 @@ sub add_typed_literal_statement ($$$$$;$$) {
   my($self,$subject,$predicate,$string,$xml_language,$datatype)=@_;
   return 1 if !defined $string;
   $xml_language ||= "";
+  $_=&RDF::Redland::_utf8_string($_) for $string,$xml_language;
   $_=&RDF::Redland::Node::_argument($_) for $subject,$predicate;
   $datatype=&RDF::Redland::URI::_argument($datatype);
   my $uri=$datatype ? $datatype->{URI} : undef;

@@ -146,7 +146,7 @@ sub set_namespace ($$$) {
   warn "RDF::Redland::Serializer->namespace('$prefix', '$uri')\n" if $RDF::Redland::Debug;
   $uri=&RDF::Redland::URI::_argument($uri);
 
-  return &RDF::Redland::CORE::librdf_serializer_set_namespace($self->{SERIALIZER},$uri->{URI}, $prefix);
+  return &RDF::Redland::CORE::librdf_serializer_set_namespace($self->{SERIALIZER},$uri->{URI}, &RDF::Redland::_utf8_string($prefix));
 }
 
 

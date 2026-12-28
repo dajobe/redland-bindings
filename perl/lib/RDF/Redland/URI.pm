@@ -80,7 +80,7 @@ sub new ($$) {
     }
   }
   
-  $self->{URI}=&RDF::Redland::CORE::librdf_new_uri($RDF::Redland::World->{WORLD},$arg);
+  $self->{URI}=&RDF::Redland::CORE::librdf_new_uri($RDF::Redland::World->{WORLD},&RDF::Redland::_utf8_string($arg));
   return undef if !$self->{URI};
 
   bless ($self, $class);
@@ -178,7 +178,7 @@ sub DESTROY ($) {
 
 =item as_string
 
-Return the statement formatted as a string (UTF-8 encoded).
+Return the URI as a string of perl characters.
 
 =cut
 

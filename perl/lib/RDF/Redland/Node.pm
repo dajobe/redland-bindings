@@ -118,7 +118,7 @@ sub new ($;$) {
       }
     } else {
       # Not a class
-      $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_typed_literal($RDF::Redland::World->{WORLD},$arg,'',undef);
+      $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_typed_literal($RDF::Redland::World->{WORLD},&RDF::Redland::_utf8_string($arg),'',undef);
     }
   } else {
     $self->{NODE}=&RDF::Redland::CORE::librdf_new_node($RDF::Redland::World->{WORLD});
@@ -136,7 +136,7 @@ sub new_from_uri_string ($$) {
   die "RDF::Redland::Node::new_from_uri_string - Cannot create node from empty URI\n"
     unless defined $uri_string && length $uri_string;
 
-  $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$uri_string);
+  $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},&RDF::Redland::_utf8_string($uri_string));
   return undef if !$self->{NODE};
 
   bless ($self, $class);
@@ -167,7 +167,7 @@ sub new_from_uri ($$) {
       die "RDF::Redland::Node::new_from_uri - Cannot make a Node from an object of class $class\n";
     }
   } else {
-    $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$arg);
+    $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},&RDF::Redland::_utf8_string($arg));
   }
   return undef if !$self->{NODE};
 
@@ -181,6 +181,7 @@ sub new_from_literal ($$$$) {
   my $class = ref($proto) || $proto;
   my $self  = {};
   $is_wf_xml=($is_wf_xml ? 1 : 0);
+  $_=&RDF::Redland::_utf8_string($_) for $string,$xml_language;
   $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_literal($RDF::Redland::World->{WORLD},$string,$xml_language,$is_wf_xml);
   return undef if !$self->{NODE};
 
@@ -218,6 +219,7 @@ sub new_literal ($$;$$) {
     $dt_uri=$dt->{URI};
   }
 
+  $_=&RDF::Redland::_utf8_string($_) for $string,$xml_language;
   $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_typed_literal($RDF::Redland::World->{WORLD},$string,$xml_language,$dt_uri);
   return undef if !$self->{NODE};
 
@@ -255,7 +257,7 @@ sub new_from_blank_identifier ($;$) {
   my($proto,$identifier)=@_;
   my $class = ref($proto) || $proto;
   my $self  = {};
-  $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_blank_identifier($RDF::Redland::World->{WORLD},$identifier);
+  $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_blank_identifier($RDF::Redland::World->{WORLD},&RDF::Redland::_utf8_string($identifier));
   return undef if !$self->{NODE};
 
   bless ($self, $class);
@@ -405,8 +407,8 @@ sub is_blank($) {
 
 =item literal_value
 
-Get the node literal value string as UTF-8 (when the node is of type
-$RDF::Redland::Node::Type_Literal)
+Get the node literal value as a string of perl characters (when the node
+is of type $RDF::Redland::Node::Type_Literal)
 
 =cut
 
@@ -462,7 +464,7 @@ sub literal_datatype($) {
 
 =item as_string
 
-Return the RDF::Redland::Node formatted as a string (UTF-8 encoded).
+Return the RDF::Redland::Node formatted as a string of perl characters.
 
 =cut
 

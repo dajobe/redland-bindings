@@ -188,6 +188,17 @@ of the Redland objects with simple mappings between them:</p>
 </tr>
 </table>
 
+<h2>Strings and character encodings</h2>
+
+<p>Redland uses UTF-8 for all text.  Strings given to the Perl API can be
+Perl characters, bytes that are already encoded in UTF-8, or bytes in
+ISO Latin-1.  A string of bytes is only used as Latin-1 when it is not
+valid UTF-8.  XML content that names its encoding must be bytes in that
+encoding.  The section on character encoding in the
+<a href="pod/RDF/Redland.html">main RDF::Redland module</a> has the
+details, and lists which methods return characters and which return
+bytes.</p>
+
 <h2>Perl API Reference Documentation</h2>
 
 <p>Either use any of the <tt>RDF::Redland::</tt> module links above or start
