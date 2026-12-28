@@ -230,7 +230,10 @@ Cygwin example:</p>
 <dd><p>
 Set the directory to  install the archhitecture-independent Ruby bindings files.
 The default value is '' which will install the files to directory given
-by the the value of the <code>Config::CONFIG['rubylibdir']</code> variable
+by the value of the <code>RbConfig::CONFIG['rubylibdir']</code> variable.
+For the Ruby that comes with macOS, whose own directories cannot be
+written to, the defaults are the 'sitelibdir' and 'sitearchdir'
+variables in place of 'rubylibdir' and 'archdir'.
 </p></dd>
 
 <dt><code>--with-ruby-arch-install-dir</code>=<em>DIR</em><br /></dt>

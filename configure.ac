@@ -508,12 +508,12 @@ if test $with_ruby = yes && test "X$RUBY_VERSION" = X; then
 fi
 AC_SUBST(RUBY_VERSION)
 
-AC_ARG_WITH(ruby-arch-install-dir-variable, [  --with-ruby-arch-install-dir-variable=NAME Set Ruby arch install directory config variable (default 'archdir')], ruby_arch_install_dir_variable="$withval", ruby_arch_install_dir_variable="archdir")
+AC_ARG_WITH(ruby-arch-install-dir-variable, [  --with-ruby-arch-install-dir-variable=NAME Set Ruby arch install directory config variable (default 'archdir', or 'sitearchdir' for the macOS system Ruby)], ruby_arch_install_dir_variable="$withval", ruby_arch_install_dir_variable="auto")
 
 dnl Setting this overrides ruby-arch-install-dir-variable above
 AC_ARG_WITH(ruby-arch-install-dir, [  --with-ruby-arch-install-dir=NAME Set Ruby install directory (default 'auto')], ruby_arch_install_dir="$withval", ruby_arch_install_dir="auto")
 
-AC_ARG_WITH(ruby-install-dir-variable, [  --with-ruby-install-dir-variable=NAME Set Ruby install directory config variable (default 'rubylibdir')], ruby_install_dir_variable="$withval", ruby_install_dir_variable="rubylibdir")
+AC_ARG_WITH(ruby-install-dir-variable, [  --with-ruby-install-dir-variable=NAME Set Ruby install directory config variable (default 'rubylibdir', or 'sitelibdir' for the macOS system Ruby)], ruby_install_dir_variable="$withval", ruby_install_dir_variable="auto")
 
 dnl Setting this overrides ruby-install-dir-variable above
 AC_ARG_WITH(ruby-install-dir, [  --with-ruby-install-dir=NAME Set Ruby install directory (default 'auto')], ruby_install_dir="$withval", ruby_install_dir="auto")
@@ -528,6 +528,24 @@ RUBY_ARCH_INSTALLDIR=
 if test "X$RUBY_VERSION" != X; then
   dnl need to change quotes to allow square brackets
   changequote(<<, >>)dnl
+  # The directories of the Ruby that comes with macOS are protected, so
+  # the default for it is the site directories
+  if test "X$ruby_install_dir_variable" = Xauto; then
+    ruby_install_dir_variable=rubylibdir
+    case `$RUBY -rrbconfig -e "puts RbConfig::CONFIG['rubylibdir']"` in
+      /System/*)
+        ruby_install_dir_variable=sitelibdir
+        ;;
+    esac
+  fi
+  if test "X$ruby_arch_install_dir_variable" = Xauto; then
+    ruby_arch_install_dir_variable=archdir
+    case `$RUBY -rrbconfig -e "puts RbConfig::CONFIG['archdir']"` in
+      /System/*)
+        ruby_arch_install_dir_variable=sitearchdir
+        ;;
+    esac
+  fi
   RUBY_ARCHDIR=`$RUBY -rrbconfig -e "print RbConfig::CONFIG['archdir']"`
   ruby_install_dir_config=`$RUBY -rrbconfig -e "puts RbConfig::CONFIG['$ruby_install_dir_variable']"`
   ruby_header_dir_config=`$RUBY -rrbconfig -e "puts RbConfig::CONFIG['rubyhdrdir']"`
@@ -618,7 +636,7 @@ static VALUE f(VALUE self) { return self; }]],
 	RUBY_CFLAGS="$RUBY_CFLAGS -fno-common"
 	;;
     bundle)
-	RUBY_LDFLAGS="$RUBY_LDFLAGS -bundle -flat_namespace -undefined suppress $librubyarg_shared"
+	RUBY_LDFLAGS="$RUBY_LDFLAGS -bundle -undefined dynamic_lookup $librubyarg_shared"
 	RUBY_CFLAGS="$RUBY_CFLAGS -fno-common"
 	;;
     *)
