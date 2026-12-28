@@ -14,10 +14,17 @@ module Redland
     # query - the query string
     # language -  the name of the query language
     # uri -  the URI identifying the query language
+    # base_uri -  the base URI of the query
+    #
+    # The URIs can be anything that Uri.new takes.
     def initialize(query,language=nil,uri=nil,base_uri=nil)
+      uri = Uri.new(uri) if uri
+      base_uri = Uri.new(base_uri) if base_uri
       @language = language
       @uri = uri
-      @query = Redland.librdf_new_query($world.world,language,uri,query,base_uri)
+      @query = Redland.librdf_new_query($world.world,language,
+                                        uri ? uri.uri : nil,query,
+                                        base_uri ? base_uri.uri : nil)
       return nil if not @query
       ObjectSpace.define_finalizer(self,Query.create_finalizer(@query))
     end

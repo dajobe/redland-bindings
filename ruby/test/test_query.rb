@@ -57,6 +57,25 @@ class TestQuery < Test::Unit::TestCase
     assert(results.finished?)
   end
 
+  # The URIs can be of any class that Uri.new takes
+  def test_query_uris()
+    model = Model.new()
+    model.add(@exns['subject'], @exns['pred'], "baz")
+
+    language = 'http://www.w3.org/TR/rdf-sparql-query/'
+    base = 'http://example.org/'
+    string = "SELECT ?o WHERE { <subject> <pred> ?o }"
+    [[language, base],
+     [URI.parse(language), URI.parse(base)],
+     [Uri.new(language), Uri.new(base)],
+     [Uri.new(language).uri, Uri.new(base).uri]].each do |uri, base_uri|
+      results = Query.new(string, nil, uri, base_uri).execute(model)
+      assert_equal("baz", results.binding_value_by_name('o').to_s)
+      results = Query.new(string, "sparql", nil, base_uri).execute(model)
+      assert_equal("baz", results.binding_value_by_name('o').to_s)
+    end
+  end
+
   def test_model_query_ask()
     model = Model.new()
 
