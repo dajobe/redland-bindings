@@ -527,6 +527,18 @@ class RedlandCallbackCase(unittest.TestCase):
             for result in (None, 0, 1, 2 ** 70, "result"):
                 self.assertFalse(parse(lambda *args: result))
 
+    def testHandlerRemovedAfterException(self):
+        for parse in self.parses():
+            calls = []
+            def handler(*args):
+                calls.append(args)
+                raise ValueError("from handler")
+            self.assertRaises(ValueError, parse, handler)
+            del calls[:]
+            # Without a handler an error is raised as an exception
+            self.assertRaises(RedlandError, parse, None)
+            self.assertEqual(calls, [])
+
     def testHandlerInHandler(self):
         # The first handler is replaced while librdf is calling it
         class Handler(object):

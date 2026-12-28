@@ -160,6 +160,22 @@ def message_handler (type, message):
 def set_message_handler(handler):
   raise RedlandError("Obsolete method")
 
+def _call_with_handler(handler, function, *args):
+  """Call the librdf function with args and return its result.
+
+  If handler is not None, it is called with the messages of this call only.
+  An exception that it raises is raised here when the function returns."""
+  if handler is None:
+    return function(*args)
+
+  import Redland_python
+  Redland_python.set_callback(handler)
+  try:
+    return function(*args)
+  finally:
+    # The handler is global so would get the messages of later calls
+    Redland_python.reset_callback()
+
 class _Wrapper(object):
   """Base class of the classes that own an object of the librdf C library.
 
@@ -1173,7 +1189,8 @@ Create a model using an in-memory storage.
 
        If handler is given, an error handler with the signature
          def handler(code, level, facility, message, line, column, byte, file, uri)
-       is called.
+       is called.  If it raises an exception, that is raised when the
+       parsing has finished.
    """
     if isinstance(uri, str):
       uri = Uri(string=uri)
@@ -1188,15 +1205,8 @@ Create a model using an in-memory storage.
     else:
       rtype_uri = None
 
-    if handler is not None:
-      import Redland_python
-      Redland_python.set_callback(handler)
-
-    rc=Redland.librdf_model_load(self._model, ruri, name, mime_type, rtype_uri)
-
-    if handler is not None:
-      import Redland_python
-      Redland_python.reset_callback()
+    rc=_call_with_handler(handler, Redland.librdf_model_load, self._model,
+                          ruri, name, mime_type, rtype_uri)
 
     return (rc == 0)
 
@@ -1884,7 +1894,8 @@ standard configuration of Raptor.
         
        If handler is given, an error handler with the signature
          def handler(code, level, facility, message, line, column, byte, file, uri)
-       is called.
+       is called.  If it raises an exception, that is raised when the
+       parsing has finished.
 
        parser.parse_into_model(model, "file:./foo.rdf",
                                "http://example.com/foo.rdf")
@@ -1897,20 +1908,13 @@ standard configuration of Raptor.
     if base_uri is None:
       base_uri = uri
 
-    if handler is not None:
-      import Redland_python
-      Redland_python.set_callback(handler)
-
     try:
-      rc = Redland.librdf_parser_parse_into_model(self._parser,
+      rc = _call_with_handler(handler,
+        Redland.librdf_parser_parse_into_model, self._parser,
         uri._reduri, base_uri._reduri, model._model)
     except RedlandError as err:
       print("Caught error",err)
       raise err
-
-    if handler is not None:
-      import Redland_python
-      Redland_python.reset_callback()
 
     return (rc == 0)
 
@@ -1920,7 +1924,8 @@ standard configuration of Raptor.
 
        If handler is given, an error handler with the signature
          def handler(code, level, facility, message, line, column, byte, file, uri)
-       is called.
+       is called.  If it raises an exception, that is raised when the
+       parsing has finished.
 
     """
     if isinstance(base_uri, str):
@@ -1928,16 +1933,9 @@ standard configuration of Raptor.
     if base_uri is None:
       raise RedlandError("A base URI is required when parsing a string")
 
-    if handler is not None:
-      import Redland_python
-      Redland_python.set_callback(handler)
-
-    rc=Redland.librdf_parser_parse_string_into_model(self._parser, string,
-                                           base_uri._reduri, model._model)
-
-    if handler is not None:
-      import Redland_python
-      Redland_python.reset_callback()
+    rc=_call_with_handler(handler,
+      Redland.librdf_parser_parse_string_into_model, self._parser, string,
+      base_uri._reduri, model._model)
 
     return (rc == 0)
 
