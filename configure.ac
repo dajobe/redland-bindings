@@ -470,11 +470,9 @@ print(get_python_lib($get_python_lib_args))"`
   else
     # Guess PYTHON_LDFLAGS if not passed in
     if test `uname` = Darwin; then
-      PYTHON_LDFLAGS="-Wl,-F. -Wl,-F. -bundle"
-      if echo $python_prefix | grep Frameworks >/dev/null; then
-        fpath=`echo $python_prefix | sed -e 's,Frameworks/.*$,Frameworks,'`
-	PYTHON_LDFLAGS="$PYTHON_LDFLAGS -F$fpath -framework Python"
-      fi
+      # The Python that loads the module has the Python symbols, whether
+      # it is a framework, whatever that is called, or not
+      PYTHON_LDFLAGS="-bundle -undefined dynamic_lookup"
     else
       PYTHON_LDFLAGS="-shared"
     fi
