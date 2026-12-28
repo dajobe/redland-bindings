@@ -64,16 +64,6 @@ AC_CHECK_PROGS(SWIG, swig)
 # Gnome
 AC_CHECK_PROGS(PKG_CONFIG, pkg-config)
 
-if test "X$PERL" != "X"; then
-  PERLINSTALLSITEARCH=`$PERL -MConfig -e 'print $Config{installsitearch};'`
-  PERLMAN3DIR=`$PERL -MConfig -e 'print $Config{man3dir};'`
-else
-  PERLINSTALLSITEARCH=none
-  PERLMAN3DIR=none
-fi
-AC_SUBST(PERLINSTALLSITEARCH)
-AC_SUBST(PERLMAN3DIR)
-
 dnl FIXME - require SWIG 2+ from next release
 SWIG_MIN_VERSION=1.3.26
 SWIG_RECOMMENDED_VERSION=2.0.0
@@ -210,10 +200,54 @@ fi
 # files that go in a release.
 PHP_SWIG="-php7"
 
-AC_CHECK_PROG(PHP_CONFIG, php-config, php-config)
-if test "X$PHP_CONFIG" != X ; then
+AC_ARG_WITH(php, [  --with-php(=PHP)        Enable the PHP interface], with_php="$withval", with_php="no")
+AC_ARG_VAR(PHP_CONFIG, [php-config command of the PHP to build for])
 
-  PHP_VERSION=`$PHP_CONFIG --version`
+AC_MSG_CHECKING(Enable PHP API)
+php_command=
+if test "X$with_php" != Xno ; then
+  if test "X$with_php" != Xyes; then
+    PHP=$with_php
+    php_command=$with_php
+  fi
+  with_php=yes
+fi
+AC_MSG_RESULT($with_php)
+
+dnl The PHP settings come from php-config.  For --with-php=PHP look for
+dnl the one that belongs to that command: beside it when it has a
+dnl directory, and with its version suffix, as in php8.4 and php-config8.4
+if test "X$PHP_CONFIG" = X; then
+  php_config_names=php-config
+  php_config_path=$PATH
+  if test "X$php_command" != X; then
+    php_suffix=`basename "$php_command" | sed -e 's/^php//'`
+    if test "X$php_suffix" != X; then
+      php_config_names="php-config$php_suffix php-config"
+    fi
+    case $php_command in
+      */*)
+        php_config_path=`AS_DIRNAME(["$php_command"])`$PATH_SEPARATOR$PATH
+        ;;
+    esac
+  fi
+  AC_PATH_PROGS(PHP_CONFIG, [$php_config_names], [], [$php_config_path])
+fi
+
+PHP_VERSION=
+if test "X$PHP_CONFIG" != X; then
+  PHP_VERSION=`$PHP_CONFIG --version 2>/dev/null`
+fi
+if test $with_php = yes && test "X$PHP_VERSION" = X; then
+  AC_MSG_ERROR(PHP API enabled but no working php-config found - install the PHP development files or set PHP_CONFIG to the command)
+fi
+
+if test "X$PHP_VERSION" != X ; then
+  languages_available="$languages_available php($PHP_VERSION)"
+  if test $with_php = yes; then
+    languages="$languages php"
+  fi
+
   PHP_INCLUDES=`$PHP_CONFIG --includes`
   PHP_EXTENSION_DIR=`$PHP_CONFIG --extension-dir`
 
@@ -265,6 +299,31 @@ AC_SUBST(PHP_CFLAGS)
 AC_SUBST(PHP_LDFLAGS)
 AC_SUBST(PHP_SO_SUFFIX)
 AC_SUBST(PHP_SWIG)
+AC_SUBST(PHP_VERSION)
+
+if test $with_php = yes; then
+  PHP_VERSION_MAJOR=`echo $PHP_VERSION | $AWK -F. '{printf("%d\n", $1)};'`
+  if test $PHP_VERSION_MAJOR -lt 8; then
+    AC_MSG_ERROR(PHP version $PHP_VERSION found. The PHP interface requires PHP 8.0.0 or newer)
+  fi
+  if test "X$SWIG" != X && test $SWIG_VERSION_DEC -lt 40100; then
+    AC_MSG_WARN(SWIG $SWIG_VERSION found. Generating the PHP interface requires SWIG 4.1.0 or newer)
+  fi
+
+  dnl The module only loads into the PHP it was compiled for
+  if test "X$PHP" = X; then
+    AC_MSG_WARN(No php command was found so the PHP tests cannot run - use --with-php=PHP to set the command)
+    PHP=php
+  else
+    php_command_version=`$PHP -r 'echo PHP_VERSION;' 2>/dev/null`
+    if test "X$php_command_version" = X && test "X$php_command" != X; then
+      AC_MSG_ERROR(PHP API enabled but $PHP does not run - use --with-php=PHP to set the command)
+    fi
+    if test "X$php_command_version" != "X$PHP_VERSION"; then
+      AC_MSG_WARN($PHP_CONFIG is for PHP $PHP_VERSION but $PHP is PHP '$php_command_version' - set PHP_CONFIG to the php-config of $PHP)
+    fi
+  fi
+fi
 
 
 AC_ARG_WITH(perl, [  --with-perl(=PERL)      Enable the Perl interface], with_perl="$withval", with_perl="no")
@@ -276,15 +335,29 @@ if test "X$with_perl" != Xno ; then
   with_perl=yes
 fi
 
-PERL_VERSION=`$PERL -MConfig -e 'print $Config{version}' 2>/dev/null`
+dnl The Perl settings come from the command that --with-perl named
+PERL_VERSION=
+PERLINSTALLSITEARCH=none
+PERLMAN3DIR=none
+if test "X$PERL" != X; then
+  PERL_VERSION=`$PERL -MConfig -e 'print $Config{version}' 2>/dev/null`
+fi
 if test "X$PERL_VERSION" != X; then
+  PERLINSTALLSITEARCH=`$PERL -MConfig -e 'print $Config{installsitearch};'`
+  PERLMAN3DIR=`$PERL -MConfig -e 'print $Config{man3dir};'`
+
   languages_available="$languages_available perl($PERL_VERSION)"
   if test $with_perl = yes; then
     languages="$languages perl"
   fi
 fi
-AC_MSG_RESULT($with_perl)
+AC_MSG_RESULT($with_perl $PERL_VERSION)
+if test $with_perl = yes && test "X$PERL_VERSION" = X; then
+  AC_MSG_ERROR(Perl API enabled but no working Perl found - use --with-perl=PERL to set the command)
+fi
 AC_SUBST(PERL_VERSION)
+AC_SUBST(PERLINSTALLSITEARCH)
+AC_SUBST(PERLMAN3DIR)
 
 AC_ARG_WITH(perl-makemaker-args, [  --with-perl-makemaker-options=ARGS Set args for Perl Makefile.PL invocation (default '')], perl_makemaker_args="$withval", perl_makemaker_args="")
 PERL_MAKEMAKER_ARGS="$perl_makemaker_args"
@@ -426,6 +499,26 @@ else
 fi
 
 
+AC_ARG_WITH(ruby, [  --with-ruby(=RUBY)      Enable the Ruby interface], with_ruby="$withval", with_ruby="no")
+AC_MSG_CHECKING(Enable Ruby API)
+if test "X$with_ruby" != Xno ; then
+  if test "X$with_ruby" != Xyes; then
+    RUBY=$with_ruby
+  fi
+  with_ruby=yes
+fi
+
+dnl The Ruby settings below come from the command that --with-ruby named
+RUBY_VERSION=
+if test "X$RUBY" != X; then
+  RUBY_VERSION=`$RUBY -e 'print RUBY_VERSION' 2>/dev/null`
+fi
+AC_MSG_RESULT($with_ruby $RUBY_VERSION)
+if test $with_ruby = yes && test "X$RUBY_VERSION" = X; then
+  AC_MSG_ERROR(Ruby API enabled but no working Ruby found - use --with-ruby=RUBY to set the command)
+fi
+AC_SUBST(RUBY_VERSION)
+
 AC_ARG_WITH(ruby-arch-install-dir-variable, [  --with-ruby-arch-install-dir-variable=NAME Set Ruby arch install directory config variable (default 'archdir')], ruby_arch_install_dir_variable="$withval", ruby_arch_install_dir_variable="archdir")
 
 dnl Setting this overrides ruby-arch-install-dir-variable above
@@ -443,7 +536,7 @@ RUBY_INCLUDES=
 RUBY_SO_SUFFIX=
 RUBY_INSTALLDIR=
 RUBY_ARCH_INSTALLDIR=
-if test "X$RUBY" != X; then
+if test "X$RUBY_VERSION" != X; then
   dnl need to change quotes to allow square brackets
   changequote(<<, >>)dnl
   RUBY_ARCHDIR=`$RUBY -rrbconfig -e "print RbConfig::CONFIG['archdir']"`
@@ -475,19 +568,25 @@ if test "X$RUBY" != X; then
 
   AC_MSG_CHECKING(Ruby headers dir)
   if test "X$ruby_header_dir_config" != "Xnil" -a "X$ruby_header_dir_config" != "X"; then
-    if test -d "$ruby_arch_header_dir_config"; then
-      RUBY_INCLUDES="$RUBY_INCLUDES -I$ruby_header_dir_config -I$ruby_arch_header_dir_config"
-      AC_MSG_RESULT($RUBY_INCLUDES from RbConfig::CONFIG rubyhdrdir and rubyarchhdrdir)
-    elif test -d "$ruby_header_dir_config/$ruby_arch_config"; then
-      RUBY_INCLUDES="$RUBY_INCLUDES -I$ruby_header_dir_config -I$ruby_header_dir_config/$ruby_arch_config"
-      AC_MSG_RESULT($RUBY_INCLUDES from RbConfig::CONFIG rubyhdrdir and arch)
+    if test -r "$ruby_header_dir_config/ruby.h"; then
+      if test -d "$ruby_arch_header_dir_config"; then
+        RUBY_INCLUDES="$RUBY_INCLUDES -I$ruby_header_dir_config -I$ruby_arch_header_dir_config"
+        AC_MSG_RESULT($RUBY_INCLUDES from RbConfig::CONFIG rubyhdrdir and rubyarchhdrdir)
+      elif test -d "$ruby_header_dir_config/$ruby_arch_config"; then
+        RUBY_INCLUDES="$RUBY_INCLUDES -I$ruby_header_dir_config -I$ruby_header_dir_config/$ruby_arch_config"
+        AC_MSG_RESULT($RUBY_INCLUDES from RbConfig::CONFIG rubyhdrdir and arch)
+      fi
     fi
   else
     if test -r "$RUBY_ARCHDIR/ruby.h"; then
       RUBY_INCLUDES="$RUBY_INCLUDES -I$RUBY_ARCHDIR"
       AC_MSG_RESULT($RUBY_INCLUDES from arch dir)
-    else
-      AC_MSG_RESULT(ruby.h not found - unable to compile Redland ruby bindings)
+    fi
+  fi
+  if test "X$RUBY_INCLUDES" = X; then
+    AC_MSG_RESULT(ruby.h not found)
+    if test $with_ruby = yes; then
+      AC_MSG_ERROR(Ruby API enabled but ruby.h was not found for $RUBY - install the Ruby development files)
     fi
   fi
 
@@ -518,6 +617,11 @@ if test "X$RUBY" != X; then
   RUBY_SO_SUFFIX=$ruby_linking
   AC_MSG_CHECKING(Ruby Linking)
   AC_MSG_RESULT(compile '$RUBY_CFLAGS' link '$RUBY_LDFLAGS' suffix $RUBY_SO_SUFFIX)
+
+  languages_available="$languages_available ruby($RUBY_VERSION)"
+  if test $with_ruby = yes; then
+    languages="$languages ruby"
+  fi
 else
   # This allows 'make clean' in the ruby directory to work when
   # ruby isn't available
@@ -532,54 +636,6 @@ AC_SUBST(RUBY_INSTALLDIR)
 AC_SUBST(RUBY_ARCH_INSTALLDIR)
 
 
-AC_ARG_WITH(php, [  --with-php(=PHP)        Enable the PHP interface], with_php="$withval", with_php="no")
-AC_MSG_CHECKING(Enable PHP API)
-if test "X$with_php" != Xno ; then
-  if test "X$with_php" != Xyes; then
-    PHP=$with_php
-  fi
-  with_php=yes
-fi
-
-PHP_VERSION=`php-config --version 2>/dev/null`
-if test "X$PHP_VERSION" != X; then
-  languages_available="$languages_available php($PHP_VERSION)"
-  if test $with_php = yes; then
-    languages="$languages php"
-  fi
-fi
-AC_MSG_RESULT($with_php)
-AC_SUBST(PHP_VERSION)
-
-if test $with_php = yes -a "X$PHP_VERSION" != X; then
-  PHP_VERSION_MAJOR=`echo $PHP_VERSION | $AWK -F. '{printf("%d\n", $1)};'`
-  if test $PHP_VERSION_MAJOR -lt 8; then
-    AC_MSG_ERROR(PHP version $PHP_VERSION found. The PHP interface requires PHP 8.0.0 or newer)
-  fi
-  if test "X$SWIG" != X && test $SWIG_VERSION_DEC -lt 40100; then
-    AC_MSG_WARN(SWIG $SWIG_VERSION found. Generating the PHP interface requires SWIG 4.1.0 or newer)
-  fi
-fi
-
-
-AC_ARG_WITH(ruby, [  --with-ruby(=RUBY)      Enable the Ruby interface], with_ruby="$withval", with_ruby="no")
-AC_MSG_CHECKING(Enable Ruby API)
-if test "X$with_ruby" != Xno ; then
-  if test "X$with_ruby" != Xyes; then
-    RUBY=$with_ruby
-  fi
-  with_ruby=yes
-fi
-
-RUBY_VERSION=`$RUBY --version 2>/dev/null | $AWK '{print $2}'`
-if test "X$RUBY_VERSION" != X; then
-  languages_available="$languages_available ruby($RUBY_VERSION)"
-  if test $with_ruby = yes; then
-    languages="$languages ruby"
-  fi
-fi
-AC_MSG_RESULT($with_ruby)
-AC_SUBST(RUBY_VERSION)
 
 
 
