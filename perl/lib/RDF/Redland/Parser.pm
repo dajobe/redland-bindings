@@ -53,6 +53,9 @@ This class represents parsers of various syntaxes that can deliver a
 RDF model either as a RDF::Redland::Stream of RDF::Redland::Statement objects or
 directly into an RDF::Redland::Model object.
 
+Each URI argument of the methods can be a RDF::Redland::URI, a perl URI
+object or a string.
+
 =cut
 
 ######################################################################
@@ -78,11 +81,9 @@ sub new ($;$$$) {
   my($proto,$name,$mime_type,$uri)=@_;
   my $class = ref($proto) || $proto;
   my $self  = {};
-  my $reduri = undef;
 
-  if(defined $uri) {
-    $reduri=$uri->{URI};
-  }
+  $uri=&RDF::Redland::URI::_argument($uri);
+  my $reduri=$uri ? $uri->{URI} : undef;
 
   $self->{PARSER}=&RDF::Redland::CORE::librdf_new_parser($RDF::Redland::World->{WORLD},$name,$mime_type,$reduri);
   return undef if !$self->{PARSER};
@@ -120,6 +121,7 @@ undef on failure.
 
 sub parse_as_stream ($$$) {
   my($self,$uri,$base_uri)=@_;
+  $_=&RDF::Redland::URI::_argument($_) for $uri,$base_uri;
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
   my $stream=&RDF::Redland::CORE::librdf_parser_parse_as_stream($self->{PARSER},$uri->{URI}, $rbase_uri);
   return undef if !$stream;
@@ -145,6 +147,8 @@ RDF::Redland::set_log_handler only until this method returns or dies.
 
 sub parse_into_model ($$$$;$) {
   my($self,$uri,$base_uri,$model,$handler)=@_;
+  $_=&RDF::Redland::URI::_argument($_) for $uri,$base_uri;
+  $model=&RDF::Redland::_argument($model,'Model');
   # The previous handler is restored on return, including when this dies
   local $RDF::Redland::Log_Sub=$handler if $handler;
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
@@ -164,6 +168,7 @@ undef on failure.
 
 sub parse_string_as_stream ($$$) {
   my($self,$string,$base_uri)=@_;
+  $base_uri=&RDF::Redland::URI::_argument($base_uri);
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
   my $stream=&RDF::Redland::CORE::librdf_parser_parse_string_as_stream($self->{PARSER},$string, $rbase_uri);
   return undef if !$stream;
@@ -187,6 +192,8 @@ RDF::Redland::set_log_handler only until this method returns or dies.
 
 sub parse_string_into_model ($$$$;$) {
   my($self,$string,$base_uri,$model,$handler)=@_;
+  $base_uri=&RDF::Redland::URI::_argument($base_uri);
+  $model=&RDF::Redland::_argument($model,'Model');
   # The previous handler is restored on return, including when this dies
   local $RDF::Redland::Log_Sub=$handler if $handler;
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
@@ -197,7 +204,8 @@ sub parse_string_into_model ($$$$;$) {
 =item feature URI [VALUE]
 
 Get/set a parser feature.  The feature is named via RDF::Redland::URI
-I<URI> and the value is a RDF::Redland::Node.  If I<VALUE> is given,
+I<URI> and the value is a RDF::Redland::Node or a string to make a
+literal node from.  If I<VALUE> is given,
 the feature is set to that value, otherwise the current value is
 returned.
 
@@ -208,8 +216,7 @@ sub feature ($$;$) {
 
   warn "RDF::Redland::Parser->feature('$uri', '$value')\n"
     if $RDF::Redland::Debug;
-  $uri=RDF::Redland::URI->new($uri)
-    unless ref $uri;
+  $uri=&RDF::Redland::URI::_argument($uri);
 
   if(!defined $value) {
     $value=&RDF::Redland::CORE::librdf_parser_get_feature($self->{PARSER},

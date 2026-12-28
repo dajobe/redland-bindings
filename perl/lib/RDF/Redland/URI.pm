@@ -125,6 +125,22 @@ sub _is_perl_uri ($) {
 }
 
 
+# Get a RDF::Redland::URI for an argument of a method, which can also be a
+# string or a perl URI object.  Returns undef if there is none.
+sub _argument ($) {
+  my $arg=shift;
+  return undef if !$arg;
+  return $arg if UNIVERSAL::isa($arg, 'RDF::Redland::URI');
+
+  my $method=(caller(1))[3];
+  die "$method - Cannot make a URI from an object of class ".ref($arg)."\n"
+    if ref($arg) && !&_is_perl_uri($arg);
+  my $uri=RDF::Redland::URI->new($arg);
+  die "$method - Cannot make a URI from the string '$arg'\n" if !$uri;
+  return $uri;
+}
+
+
 # internal constructor to build an object from a URI owned by another
 # librdf object, such as a node or a parser, that may be freed first.
 # It always makes a new Redland URI
@@ -178,6 +194,7 @@ Return non zero if this uri is equal to URI
 
 sub equals ($$) {
   my($self,$uri)=@_;
+  $uri=&RDF::Redland::URI::_argument($uri);
   &RDF::Redland::CORE::librdf_uri_equals($self->{URI}, $uri->{URI});
 }
 

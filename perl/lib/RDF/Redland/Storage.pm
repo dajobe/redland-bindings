@@ -183,6 +183,7 @@ storage factory.
 
 sub new_from_storage ($$$) {
   my($proto,$storage)=@_;
+  $storage=&RDF::Redland::_argument($storage,'Storage');
   my $class = ref($proto) || $proto;
   my $self  = {};
   $self->{STORAGE}=&RDF::Redland::CORE::librdf_new_storage_from_storage($storage->{STORAGE});

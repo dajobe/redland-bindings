@@ -66,8 +66,9 @@ model - see the L<RDF::Redland::Model>.
 Create a new statement from nodes or copy an existing statement.
 
 If three I<NODE>s are given, make a new statement from them.
-Each Node can be a Redland::RDF:Node, a Redland::RDF::URI,
-a perl URI or a string literal.
+Each I<NODE> can be a RDF::Redland::Node, a RDF::Redland::URI, a perl
+URI or a string.  A string is used as a URI, so make a literal with
+RDF::Redland::LiteralNode.  It can also be undef for a partial statement.
 Otherwise I<STATEMENT> must be an existing statement to copy.
 
 =cut
@@ -191,6 +192,7 @@ sub subject ($;$) {
   return RDF::Redland::Node->_new_from_object(&RDF::Redland::CORE::librdf_statement_get_subject(shift->{STATEMENT}))
     unless $subject;
 
+  $subject=&RDF::Redland::Node::_argument($subject);
   my $s=&RDF::Redland::CORE::librdf_new_node_from_node($subject->{NODE});
   # setting does not free the old node
   &RDF::Redland::CORE::librdf_free_node(&RDF::Redland::CORE::librdf_statement_get_subject($self->{STATEMENT}));
@@ -211,6 +213,7 @@ sub predicate ($;$) {
   return RDF::Redland::Node->_new_from_object(&RDF::Redland::CORE::librdf_statement_get_predicate(shift->{STATEMENT}))
     unless $predicate;
 
+  $predicate=&RDF::Redland::Node::_argument($predicate);
   my $p=&RDF::Redland::CORE::librdf_new_node_from_node($predicate->{NODE});
   &RDF::Redland::CORE::librdf_free_node(&RDF::Redland::CORE::librdf_statement_get_predicate($self->{STATEMENT}));
   return &RDF::Redland::CORE::librdf_statement_set_predicate($self->{STATEMENT},$p);
@@ -230,6 +233,7 @@ sub object ($;$) {
   return RDF::Redland::Node->_new_from_object(&RDF::Redland::CORE::librdf_statement_get_object(shift->{STATEMENT}))
     unless $object;
 
+  $object=&RDF::Redland::Node::_argument($object);
   my $o=&RDF::Redland::CORE::librdf_new_node_from_node($object->{NODE});
   &RDF::Redland::CORE::librdf_free_node(&RDF::Redland::CORE::librdf_statement_get_object($self->{STATEMENT}));
   return &RDF::Redland::CORE::librdf_statement_set_object($self->{STATEMENT},$o);
@@ -253,6 +257,7 @@ Return non zero if this statement is equal to STATEMENT
 
 sub equals ($$) {
   my($self,$statement)=@_;
+  $statement=&RDF::Redland::_argument($statement,'Statement');
   &RDF::Redland::CORE::librdf_statement_equals($self->{STATEMENT}, $statement->{STATEMENT});
 }
 

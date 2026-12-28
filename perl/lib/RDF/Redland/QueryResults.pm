@@ -259,8 +259,7 @@ librdf_query_results_to_string.
 
 sub to_string($;$$) {
   my($self, $format_uri, $base_uri)=@_;
-  $format_uri ||= undef;
-  $base_uri ||= undef;
+  $_=&RDF::Redland::URI::_argument($_) for $format_uri,$base_uri;
 
   if($self->is_graph) {
     my $tmpstorage=RDF::Redland::Storage->new("memory");
@@ -274,15 +273,7 @@ sub to_string($;$$) {
     die "Unknown query result format cannot be written as a string";
   }
   
-  if($format_uri && !ref($format_uri)) {
-    $format_uri = RDF::Redland::URI->new($format_uri);
-  }
-
   my $rformat_uri=$format_uri ? $format_uri->{URI} : undef;
-
-  if($base_uri && !ref($base_uri)) {
-    $base_uri = RDF::Redland::URI->new($base_uri);
-  }
   my $rbase_uri=$base_uri ? $base_uri->{URI} : undef;
 
   warn "RDF::Redland::QueryResults format URI ".$format_uri->as_string." base URI ".($base_uri ? $base_uri->as_string : "undef")."\n"

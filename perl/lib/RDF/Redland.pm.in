@@ -103,6 +103,20 @@ $Warning_Sub=undef;
 $Log_Sub=undef;
 
 
+# Internal function to check an argument of a method that must be an object
+# of RDF::Redland class NAME.  Returns the object, or undef if given that.
+sub _argument ($$) {
+  my($arg,$name)=@_;
+  return undef if !defined $arg;
+  my $class="RDF::Redland::$name";
+  return $arg if UNIVERSAL::isa($arg, $class);
+
+  my $method=(caller(1))[3];
+  my $what=ref($arg) ? "an object of class ".ref($arg) : "the string '$arg'";
+  die "$method - Need an object of class $class, not $what\n";
+}
+
+
 # Internal functions for freeing librdf objects.
 #
 # When perl exits it first clears every reference to an object, in no

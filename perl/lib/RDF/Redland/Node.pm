@@ -479,6 +479,7 @@ Return non zero if this node is equal to NODE
 
 sub equals ($$) {
   my($self,$node)=@_;
+  $node=&_argument($node);
   &RDF::Redland::CORE::librdf_node_equals($self->{NODE}, $node->{NODE});
 }
 
@@ -496,6 +497,24 @@ sub _ensure ($) {
   } else {
     $node=undef;
   }
+  return $node;
+}
+
+
+# Get a RDF::Redland::Node for an argument of a method, which can also be a
+# RDF::Redland::URI or a perl URI object.  Returns undef if given that.  A
+# string could mean either a URI or a literal so it is not accepted.
+sub _argument ($) {
+  my $arg=shift;
+  return undef if !defined $arg;
+  return $arg if UNIVERSAL::isa($arg, 'RDF::Redland::Node');
+
+  my $method=(caller(1))[3];
+  die "$method - Cannot make a Node from the string '$arg'.  Use a RDF::Redland::URINode or a RDF::Redland::LiteralNode\n"
+    if !ref($arg);
+  my $node=RDF::Redland::Node->_new_from_object(&_ensure($arg),1);
+  die "$method - Cannot make a Node from an object of class ".ref($arg)."\n"
+    if !$node;
   return $node;
 }
 

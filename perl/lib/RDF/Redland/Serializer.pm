@@ -47,6 +47,9 @@ RDF::Redland::Serializer - Redland RDF Serializing to Syntax Class
 This class represents serializers that turn RDF graphs into various syntaxes.
 from an RDF::Redland::Model object.
 
+Each URI argument of the methods can be a RDF::Redland::URI, a perl URI
+object or a string.
+
 =cut
 
 ######################################################################
@@ -73,11 +76,10 @@ sub new ($;$$$) {
   my $class = ref($proto) || $proto;
   my $self  = {};
 
-  if(defined $uri) {
-    $uri=$uri->{URI};
-  }
+  $uri=&RDF::Redland::URI::_argument($uri);
+  my $reduri=$uri ? $uri->{URI} : undef;
 
-  $self->{SERIALIZER}=&RDF::Redland::CORE::librdf_new_serializer($RDF::Redland::World->{WORLD},$name,$mime_type,$uri);
+  $self->{SERIALIZER}=&RDF::Redland::CORE::librdf_new_serializer($RDF::Redland::World->{WORLD},$name,$mime_type,$reduri);
   return undef if !$self->{SERIALIZER};
 
   bless ($self, $class);
@@ -110,6 +112,8 @@ base RDF::Redland::URI I<BASE_URI> to file I<FILENAME>.
 
 sub serialize_model_to_file ($$$$) {
   my($self,$name,$base_uri,$model)=@_;
+  $base_uri=&RDF::Redland::URI::_argument($base_uri);
+  $model=&RDF::Redland::_argument($model,'Model');
   return &RDF::Redland::CORE::librdf_serializer_serialize_model_to_file($self->{SERIALIZER},$name, $base_uri->{URI},$model->{MODEL});
 }
 
@@ -122,6 +126,8 @@ the default serializer RDF/XML is used.
 
 sub serialize_model_to_string($$$) {
   my($self,$uri,$model)=@_;
+  $uri=&RDF::Redland::URI::_argument($uri);
+  $model=&RDF::Redland::_argument($model,'Model');
 
   return &RDF::Redland::CORE::librdf_serializer_serialize_model_to_string($self->{SERIALIZER}, $uri->{URI}, $model->{MODEL});
 }
@@ -138,8 +144,7 @@ sub set_namespace ($$$) {
   my($self,$prefix, $uri)=@_;
 
   warn "RDF::Redland::Serializer->namespace('$prefix', '$uri')\n" if $RDF::Redland::Debug;
-  $uri=RDF::Redland::URI->new($uri)
-    unless ref $uri;
+  $uri=&RDF::Redland::URI::_argument($uri);
 
   return &RDF::Redland::CORE::librdf_serializer_set_namespace($self->{SERIALIZER},$uri->{URI}, $prefix);
 }
@@ -159,8 +164,7 @@ sub feature ($$;$) {
 
   warn "RDF::Redland::Serializer->feature('$uri', '$value')\n"
     if $RDF::Redland::Debug;
-  $uri=RDF::Redland::URI->new($uri)
-    unless ref $uri;
+  $uri=&RDF::Redland::URI::_argument($uri);
 
   if(!defined $value) {
     $value=&RDF::Redland::CORE::librdf_serializer_get_feature($self->{SERIALIZER},

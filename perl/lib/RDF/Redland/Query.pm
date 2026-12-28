@@ -75,6 +75,7 @@ IN QUERY language I<QUERY-LANG> or query language URI I<QUERY-LANG-URI>
 If I<QUERY-LANG-URI> is omitted, the current directory is used as the base URI.
 If I<QUERY-LANG-NAME> is undef, the default query language "sparql" is used. 
 If I<BASE-URI> is omitted, no base URI is used.
+Each URI can be a RDF::Redland::URI, a perl URI object or a string.
 
 =cut
 
@@ -84,19 +85,14 @@ sub new ($;$$$$) {
   my($proto,$query_string,$base_uri,$uri,$language)=@_;
   my $class = ref($proto) || $proto;
   my $self  = {};
-  my $redbaseuri = undef;
-  my $reduri = undef;
   $language ||= "sparql";
 
   # librdf requires a query string
   return undef if !defined $query_string;
 
-  if(defined $base_uri) {
-    $redbaseuri=$base_uri->{URI};
-  }
-  if(defined $uri) {
-    $reduri=$uri->{URI};
-  }
+  $_=&RDF::Redland::URI::_argument($_) for $base_uri,$uri;
+  my $redbaseuri=$base_uri ? $base_uri->{URI} : undef;
+  my $reduri=$uri ? $uri->{URI} : undef;
 
   $self->{QUERY}=&RDF::Redland::CORE::librdf_new_query($RDF::Redland::World->{WORLD},$language,$reduri,$query_string,$redbaseuri);
   return undef if !$self->{QUERY};
@@ -131,6 +127,7 @@ object or undef on failure.
 
 sub execute ($$) {
   my($self,$model)=@_;
+  $model=&RDF::Redland::_argument($model,'Model');
   my $results = &RDF::Redland::CORE::librdf_query_execute($self->{QUERY},$model->{MODEL});
   return $results ? RDF::Redland::QueryResults->new($results) : undef;
 }

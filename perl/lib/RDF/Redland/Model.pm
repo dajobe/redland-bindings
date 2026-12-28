@@ -104,6 +104,7 @@ sub _new_on_storage ($$$) {
 sub new ($$$) {
   my($proto,$storage,$options_string)=@_;
   my $class = ref($proto) || $proto;
+  $storage=&RDF::Redland::_argument($storage,'Storage');
 
   warn qq{RDF::Redland::Model->new(storage, "$options_string")\n} if $RDF::Redland::Debug;
 
@@ -116,6 +117,7 @@ sub new ($$$) {
 sub new_with_options ($$$) {
   my($proto,$storage,$options)=@_;
   my $class = ref($proto) || $proto;
+  $storage=&RDF::Redland::_argument($storage,'Storage');
 
   return _new_on_storage($class, $storage, sub {
     # librdf can make its kind of hash from an options string
@@ -142,6 +144,7 @@ Create a new model from an existing RDF::Redland::Model I<MODEL> (copy construct
 sub new_from_model ($$) {
   my($proto,$model)=@_;
   my $class = ref($proto) || $proto;
+  $model=&RDF::Redland::_argument($model,'Model');
 
   # librdf_new_model_from_model also copies the storage and does not free
   # that copy with the model, so do the same here with a storage object
@@ -220,6 +223,8 @@ sub add_typed_literal_statement ($$$$$;$$) {
   my($self,$subject,$predicate,$string,$xml_language,$datatype)=@_;
   return 1 if !defined $string;
   $xml_language ||= "";
+  $_=&RDF::Redland::Node::_argument($_) for $subject,$predicate;
+  $datatype=&RDF::Redland::URI::_argument($datatype);
   my $uri=$datatype ? $datatype->{URI} : undef;
   my $object=&RDF::Redland::CORE::librdf_new_node_from_typed_literal($RDF::Redland::World->{WORLD},$string,$xml_language,$uri);
   return 1 if !$object;
@@ -249,14 +254,11 @@ sub add_statement ($;$$$$) {
   if(scalar(@rest)>2) {
     $statement=new RDF::Redland::Statement(splice(@rest, 0, 3));
   } else {
-    $statement=shift(@rest);
+    $statement=&RDF::Redland::_argument(shift(@rest),'Statement');
   }
   my $node=shift(@rest);
   if($node) {
-    my $class=ref($node);
-    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
-    die "Cannot make a Node from an object of class $class\n"
-      unless $node;
+    $node=&RDF::Redland::Node::_argument($node);
     return &RDF::Redland::CORE::librdf_model_context_add_statement($self->{MODEL},$node->{NODE},$statement->{STATEMENT});
   } else {
     return &RDF::Redland::CORE::librdf_model_add_statement($self->{MODEL},$statement->{STATEMENT});
@@ -274,11 +276,9 @@ I<CONTEXT> can be a RDF::Redland::Node, RDF::Redland::URI or perl URI object.
 
 sub add_statements ($$;$) {
   my($self,$statement_stream,$node)=@_;
+  $statement_stream=&RDF::Redland::_argument($statement_stream,'Stream');
   if($node) {
-    my $class=ref($node);
-    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
-    die "Cannot make a Node from an object of class $class\n"
-      unless $node;
+    $node=&RDF::Redland::Node::_argument($node);
     return &RDF::Redland::CORE::librdf_model_context_add_statements($self->{MODEL},$node->{NODE},$statement_stream->{STREAM});
  } else {
    return &RDF::Redland::CORE::librdf_model_add_statements($self->{MODEL},$statement_stream->{STREAM});
@@ -302,14 +302,11 @@ sub remove_statement ($;$$$$) {
   if(scalar(@rest)>2) {
     $statement=new RDF::Redland::Statement(splice(@rest, 0, 3));
   } else {
-    $statement=shift(@rest);
+    $statement=&RDF::Redland::_argument(shift(@rest),'Statement');
   }
   my $node=shift(@rest);
   if($node) {
-    my $class=ref($node);
-    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
-    die "Cannot make a Node from an object of class $class\n"
-      unless $node;
+    $node=&RDF::Redland::Node::_argument($node);
     return &RDF::Redland::CORE::librdf_model_context_remove_statement($self->{MODEL},$node->{NODE},$statement->{STATEMENT});
   } else {
     return &RDF::Redland::CORE::librdf_model_remove_statement($self->{MODEL},$statement->{STATEMENT});
@@ -326,10 +323,9 @@ I<CONTEXT> can be a RDF::Redland::Node, RDF::Redland::URI or perl URI object.
 
 sub remove_context_statements ($$) {
   my($self,$node)=@_;
-  my $class=ref($node);
-  $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
-  die "Cannot make a Node from an object of class $class\n"
-    unless $node;
+  $node=&RDF::Redland::Node::_argument($node);
+  die "RDF::Redland::Model::remove_context_statements - Need a context\n"
+    if !$node;
   return &RDF::Redland::CORE::librdf_model_context_remove_statements($self->{MODEL},$node->{NODE});
 }
 
@@ -341,6 +337,7 @@ Return non 0 if the model contains RDF::Redland::Statement I<STATEMENT>.
 
 sub contains_statement ($$) {
   my($self,$statement)=@_;
+  $statement=&RDF::Redland::_argument($statement,'Statement');
   return &RDF::Redland::CORE::librdf_model_contains_statement($self->{MODEL},$statement->{STATEMENT});
 }
 
@@ -357,10 +354,7 @@ sub as_stream ($;$) {
   my($self,$node)=@_;
   my $stream;
   if($node) {
-    my $class=ref($node);
-    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
-    die "Cannot make a Node from an object of class $class\n"
-      unless $node;
+    $node=&RDF::Redland::Node::_argument($node);
     $stream=&RDF::Redland::CORE::librdf_model_context_as_stream($self->{MODEL},
 								$node->{NODE});
   } else {
@@ -387,12 +381,10 @@ representing the results.
 
 sub find_statements ($$;$) {
   my($self,$statement,$node)=@_;
+  $statement=&RDF::Redland::_argument($statement,'Statement');
   my $stream;
   if($node) {
-    my $class=ref($node);
-    $node=RDF::Redland::Node->_new_from_object(&RDF::Redland::Node::_ensure($node),1);
-    die "Cannot make a Node from an object of class $class\n"
-      unless $node;
+    $node=&RDF::Redland::Node::_argument($node);
     $stream=&RDF::Redland::CORE::librdf_model_find_statements_in_context($self->{MODEL},$statement->{STATEMENT}, $node->{NODE});
   } else {
     $stream=&RDF::Redland::CORE::librdf_model_find_statements($self->{MODEL},$statement->{STATEMENT});
@@ -420,6 +412,7 @@ RDF::Redland::Node objects as a list of RDF::Redland::Node objects.
 
 sub sources ($$$) {
   my($self,$arc,$target)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $arc,$target;
   my $iterator=&RDF::Redland::CORE::librdf_model_get_sources($self->{MODEL},$arc->{NODE},$target->{NODE});
   return () if !$iterator;
   my $user_iterator=new RDF::Redland::Iterator($iterator,$self,$arc,$target);
@@ -444,6 +437,7 @@ RDF::Redland::Node objects as a list of RDF::Redland::Node objects.
 
 sub arcs ($$$) {
   my($self,$source,$target)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $source,$target;
   my $iterator=&RDF::Redland::CORE::librdf_model_get_arcs($self->{MODEL},$source->{NODE},$target->{NODE});
   return () if !$iterator;
   my $user_iterator=new RDF::Redland::Iterator($iterator,$self,$source,$target);
@@ -468,6 +462,7 @@ RDF::Redland::Node objects as a list of RDF::Redland::Node objects.
 
 sub targets ($$$) {
   my($self,$source,$arc)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $source,$arc;
   my $iterator=&RDF::Redland::CORE::librdf_model_get_targets($self->{MODEL},$source->{NODE},$arc->{NODE});
   return () if !$iterator;
   my $user_iterator=new RDF::Redland::Iterator($iterator,$self,$source,$arc);
@@ -492,6 +487,7 @@ I<TARGET> RDF::Redland::Node objects as an RDF::Redland::Iterator or undef on fa
 
 sub sources_iterator ($$$) {
   my($self,$arc,$target)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $arc,$target;
   my $iterator=&RDF::Redland::CORE::librdf_model_get_sources($self->{MODEL},$arc->{NODE},$target->{NODE});
   my $user_iterator=new RDF::Redland::Iterator($iterator,$self,$arc,$target);
 
@@ -507,6 +503,7 @@ I<TARGET> RDF::Redland::Node objects as an RDF::Redland::Iterator or undef on fa
 
 sub arcs_iterator ($$$) {
   my($self,$source,$target)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $source,$target;
   my $iterator=&RDF::Redland::CORE::librdf_model_get_arcs($self->{MODEL},$source->{NODE},$target->{NODE});
   return new RDF::Redland::Iterator($iterator,$self,$source,$target);
 }
@@ -520,6 +517,7 @@ RDF::Redland::Node objects as an RDF::Redland::Iterator or undef on failure.
 
 sub targets_iterator ($$$) {
   my($self,$source,$arc)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $source,$arc;
   my $iterator=&RDF::Redland::CORE::librdf_model_get_targets($self->{MODEL},$source->{NODE},$arc->{NODE});
   return new RDF::Redland::Iterator($iterator,$self,$source,$arc);
 }
@@ -533,6 +531,7 @@ target I<TARGET> RDF::Redland::Node objects or undef if there is no match.
 
 sub source ($$$) {
   my($self,$arc,$target)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $arc,$target;
   my $node=&RDF::Redland::CORE::librdf_model_get_source($self->{MODEL},$arc->{NODE},$target->{NODE});
   return $node ? RDF::Redland::Node->_new_from_object($node,1) : undef;
 }
@@ -546,6 +545,7 @@ target I<TARGET> RDF::Redland::Node objects or undef if there is no match.
 
 sub arc ($$$) {
   my($self,$source,$target)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $source,$target;
   my $node=&RDF::Redland::CORE::librdf_model_get_arc($self->{MODEL},$source->{NODE},$target->{NODE});
   return $node ? RDF::Redland::Node->_new_from_object($node,1) : undef;
 }
@@ -560,6 +560,7 @@ match.
 
 sub target ($$$) {
   my($self,$source,$arc)=@_;
+  $_=&RDF::Redland::Node::_argument($_) for $source,$arc;
   my $node=&RDF::Redland::CORE::librdf_model_get_target($self->{MODEL},$source->{NODE},$arc->{NODE});
   return $node ? RDF::Redland::Node->_new_from_object($node,1) : undef;
 }
@@ -590,7 +591,8 @@ sub contexts ($) {
 =item feature URI [VALUE]
 
 Get/set a model feature.  The feature is named via RDF::Redland::URI
-I<URI> and the value is a RDF::Redland::Node.  If I<VALUE> is given,
+I<URI> and the value is a RDF::Redland::Node or a string to make a
+literal node from.  If I<VALUE> is given,
 the feature is set to that value, otherwise the current value is
 returned.
 
@@ -600,11 +602,13 @@ sub feature ($$;$) {
   my($self,$uri,$value)=@_;
 
   warn "RDF::Redland::Model->feature('$uri', '$value')\n" if $RDF::Redland::Debug;
-  $uri=RDF::Redland::URI->new($uri)
-    unless ref $uri;
+  $uri=&RDF::Redland::URI::_argument($uri);
 
-  return &RDF::Redland::CORE::librdf_model_set_feature($self->{MODEL},$uri->{URI},$value->{NODE})
-      if $value;
+  if(defined $value) {
+    $value=RDF::Redland::LiteralNode->new($value)
+      unless ref $value;
+    return &RDF::Redland::CORE::librdf_model_set_feature($self->{MODEL},$uri->{URI},$value->{NODE});
+  }
 
   $value=&RDF::Redland::CORE::librdf_model_get_feature($self->{MODEL},$uri->{URI});
   return $value ? RDF::Redland::Node->_new_from_object($value,1) : undef;
@@ -620,6 +624,7 @@ a result set RDF::Redland::QueryResults or undef on failure.
 
 sub query_execute ($$) {
   my($self,$query)=@_;
+  $query=&RDF::Redland::_argument($query,'Query');
 
   my $results = &RDF::Redland::CORE::librdf_model_query_execute($self->{MODEL}, $query->{QUERY});
   return $results ? RDF::Redland::QueryResults->new($results) : undef;
@@ -628,7 +633,8 @@ sub query_execute ($$) {
 
 =item load URI [SYNTAX-NAME [ MIME-TYPE [SYNTAX-URI [HANDLER ]]]
 
-Load content from I<URI> into the model, guessing the parser.
+Load content from I<URI> into the model, guessing the parser.  I<URI> and
+I<SYNTAX-URI> can be a RDF::Redland::URI, a perl URI object or a string.
 
 If the optional I<HANDLER> is given, it is a reference to a sub that
 receives errors in parsing.  See the parse_into_model method of
@@ -638,6 +644,7 @@ L<RDF::Redland::Parser> for its arguments.
 
 sub load ($$;$$$$) {
   my($self,$uri,$name,$type,$syntax_uri,$handler)=@_;
+  $_=&RDF::Redland::URI::_argument($_) for $uri,$syntax_uri;
   my $ruri=$uri ? $uri->{URI} : undef;
   my $rsyntax_uri=$syntax_uri ? $syntax_uri->{URI} : undef;
 
@@ -651,12 +658,14 @@ sub load ($$;$$$$) {
 =item to_string [BASE-URI [SYNTAX-NAME [ MIME-TYPE [SYNTAX-URI]]]
 
 Serialize the model to a syntax.  If no serializer name is given,
-the default serializer RDF/XML is used.
+the default serializer RDF/XML is used.  I<BASE-URI> and I<SYNTAX-URI> can
+be a RDF::Redland::URI, a perl URI object or a string.
 
 =cut
 
 sub to_string($;$$$$) {
   my($self,$uri,$name,$type,$syntax_uri)=@_;
+  $_=&RDF::Redland::URI::_argument($_) for $uri,$syntax_uri;
   my $ruri=$uri ? $uri->{URI} : undef;
   my $rsyntax_uri=$syntax_uri ? $syntax_uri->{URI} : undef;
 
