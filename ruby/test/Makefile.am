@@ -52,6 +52,7 @@ check-ruby: ../$(RUBY_PACKAGE)-stamp $(RUBY_TEST_FILES)
 	    echo "ok"; \
 	  fi; \
 	done; \
+	rm -f $(CLEANFILES); \
 	if test $$result = 1 ; then \
 	  echo "FAILED tests:$$fails"; \
 	fi; \

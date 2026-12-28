@@ -84,6 +84,7 @@ test-simple: $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX) $(srcdir)/example.rb
 test-example: $(RUBY_PACKAGE).$(RUBY_SO_SUFFIX) $(srcdir)/example.rb
 	$(RUN)$(RUBY) -I. -I$(srcdir)/lib \
 	  $(srcdir)/example.rb file:$(srcdir)/../data/dc.rdf raptor
+	rm -f test-out.rdf
 
 # The sources are UTF-8 whatever the locale is
 # Some packaged versions of RDoc add js/jquery.js to the output, as a copy
