@@ -90,6 +90,8 @@ make a resource node.
 
 Otherwise if the argument is an RDF::Redland::Node I<NODE>, copy it.
 
+If there is no argument or it is undef, make a new blank node.
+
 =cut
 
 
@@ -100,7 +102,7 @@ sub new ($;$) {
   my $class = ref($proto) || $proto;
   my $self  = {};
 
-  if($arg) {
+  if(defined $arg) {
     if(my $arg_class=ref($arg)) {
       # Try several classes
       if(UNIVERSAL::isa($arg, 'RDF::Redland::Node')) {
@@ -130,7 +132,7 @@ sub new_from_uri_string ($$) {
   my $class = ref($proto) || $proto;
   my $self  = {};
   die "RDF::Redland::Node::new_from_uri_string - Cannot create node from empty URI\n"
-    unless $uri_string;
+    unless defined $uri_string && length $uri_string;
 
   $self->{NODE}=&RDF::Redland::CORE::librdf_new_node_from_uri_string($RDF::Redland::World->{WORLD},$uri_string);
   return undef if !$self->{NODE};
