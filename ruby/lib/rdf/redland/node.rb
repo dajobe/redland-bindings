@@ -106,8 +106,9 @@ module Redland
       return (Redland.librdf_node_is_blank(self.node) !=0)
     end
 
-    # Equivalency. Only works for comparing two Nodes
+    # Equivalency. False if other is not a Node
     def ==(other)
+      return false if not other.is_a?(Node)
       return (Redland.librdf_node_equals(self.node,other.node) != 0)
     end
 

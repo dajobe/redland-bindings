@@ -20,6 +20,15 @@ class TestStatement < Test::Unit::TestCase
     st.object = Node.new("Dominic")
   end
 
+  def test_equality()
+    uri = Uri.new('http://example.org/a')
+    st = Statement.new(uri,uri,'baz')
+    assert_equal(true,st == Statement.new(uri,uri,'baz'))
+    [nil,'baz',5,uri,Node.new(uri),Statement.new(uri,uri,'other')].each do |other|
+      assert_equal(false,st == other)
+    end
+  end
+
   # A missing part is nil.  Reading a missing object used to crash, so this
   # runs in a Ruby process of its own.
   def test_partial_statements()

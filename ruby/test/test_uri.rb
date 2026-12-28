@@ -28,6 +28,15 @@ class TestUri < Test::Unit::TestCase
     assert_raise(RedlandError){ Uri.new(nil) }
   end
 
+  # A Uri is equal only to another Uri
+  def test_equality_with_others()
+    uri = Uri.new('http://www.rdf.com')
+    [nil,'http://www.rdf.com',5,URI.parse('http://www.rdf.com'),Node.new(uri)].each do |other|
+      assert_equal(false,uri == other)
+    end
+    assert_equal(true,uri == Uri.new(uri))
+  end
+
   def test_equality()
     uri = Uri.new("http://www.rdf.com")
     uri2 = Uri.new("http://www.rdf.com")

@@ -139,8 +139,9 @@ module Redland
       end
     end
 
-    # Equivalency. Only works for comparing two Statements
+    # Equivalency. False if other is not a Statement
     def ==(other)
+      return false if not other.is_a?(Statement)
       return (Redland.librdf_statement_equals(self.statement,other.statement) != 0)
     end
 

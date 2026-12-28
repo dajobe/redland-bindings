@@ -40,8 +40,9 @@ module Redland
       return Redland.librdf_uri_to_string(@uri)
     end
 
-    # Equivalence. Only works with other URI objects
-    def == (other)
+    # Equivalence. False if other is not a Uri
+    def ==(other)
+      return false if not other.is_a?(Uri)
       return (Redland.librdf_uri_equals(self.uri,other.uri) != 0)
     end
   end

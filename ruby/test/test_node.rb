@@ -38,6 +38,21 @@ class TestNode < Test::Unit::TestCase
     assert_equal(node, Node.new(node))
   end
 
+  # A Node is equal only to another Node
+  def test_equality_with_others()
+    uri = Uri.new('http://example.com/')
+    [Node.new('Dominic'),Literal.new('Dominic'),BNode.new('dom'),
+     Node.new(uri),Resource.new(uri)].each do |node|
+      [nil,'Dominic',5,uri,Object.new].each do |other|
+        assert_equal(false,node == other)
+        assert_equal(true,node != other)
+      end
+      assert_equal(true,node == Node.new(node))
+    end
+    assert_equal(true,Node.new(uri) == Resource.new(uri))
+    assert_equal(1,[nil,'Dominic',Node.new('Dominic')].count(Node.new('Dominic')))
+  end
+
   def test_namespace()
     foaf = Namespace.new("http://xmlns.com/foaf/0.1/")
     assert(foaf.resource?)
