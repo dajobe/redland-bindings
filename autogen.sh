@@ -245,6 +245,8 @@ check_prog_version() {
 
   eval "prog_name=\$${prog}_name"
   eval "prog_vers=\$${prog}_vers"
+  # A program that was never found has no version
+  prog_vers=${prog_vers:-0}
   eval "prog_dir=\$${prog}_dir"
 
   echo "$program: $prog program '$prog_name' V $prog_vers (min $min) in $prog_dir" 1>&2
