@@ -47,10 +47,18 @@
 #endif
 
 /* The length of a counted string is given separately from the string so
- * check that it does not go past the end of the string */
+ * check that it does not go past the end of the string.  A PHP null has
+ * no bytes to read. */
 %typemap(check) (const char* buf, size_t length), (const char* string, size_t length) %{
-  if(Z_TYPE(args[$argnum-1]) == IS_STRING && $2 > Z_STRLEN(args[$argnum-1]))
+  if($2 > (Z_TYPE(args[$argnum-1]) == IS_STRING ? Z_STRLEN(args[$argnum-1]) : 0))
     SWIG_PHP_Error(E_ERROR, "Length in $symname is larger than the string");
+%}
+
+/* Reject a PHP null where librdf would crash.  The arguments are listed in
+ * redland-post.i */
+%typemap(check) SWIGTYPE*, char* %{
+  if(!$1 && librdf_php_argument_is_not_null("$symname", $argnum))
+    SWIG_PHP_Error(E_ERROR, "NULL value in argument $argnum of $symname");
 %}
 
 /* Most librdf functions crash or fail when given a NULL world but these

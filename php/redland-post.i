@@ -36,6 +36,63 @@ librdf_php_get_null_uri(void)
   return NULL;
 }
 
+/* Arguments that librdf reads without checking for NULL, which would crash.
+ * Other functions return a failure for a NULL or have a use for it. */
+static const struct {
+  const char* function;
+  int argnum;
+} librdf_php_not_null_arguments[] = {
+  { "librdf_digest_final", 1 },
+  { "librdf_digest_init", 1 },
+  { "librdf_digest_to_string", 1 },
+  { "librdf_digest_update", 1 },
+  { "librdf_digest_update_string", 1 },
+  { "librdf_digest_update_string", 2 },
+  { "librdf_iterator_get_context", 1 },
+  { "librdf_iterator_get_object", 1 },
+  { "librdf_log_message_code", 1 },
+  { "librdf_log_message_facility", 1 },
+  { "librdf_log_message_level", 1 },
+  { "librdf_log_message_locator", 1 },
+  { "librdf_log_message_message", 1 },
+  { "librdf_model_load", 1 },
+  { "librdf_model_to_string", 1 },
+  { "librdf_model_transaction_commit", 1 },
+  { "librdf_model_transaction_rollback", 1 },
+  { "librdf_model_transaction_start", 1 },
+  { "librdf_new_hash_from_array_of_strings", 3 },
+  { "librdf_new_query", 4 },
+  { "librdf_node_get_blank_identifier", 1 },
+  { "librdf_node_get_literal_value_datatype_uri", 1 },
+  { "librdf_node_is_blank", 1 },
+  { "librdf_node_is_literal", 1 },
+  { "librdf_node_is_resource", 1 },
+  { "librdf_parser_get_accept_header", 1 },
+  { "librdf_parser_get_namespaces_seen_count", 1 },
+  { "librdf_parser_get_namespaces_seen_prefix", 1 },
+  { "librdf_parser_get_namespaces_seen_uri", 1 },
+  { "librdf_query_get_limit", 1 },
+  { "librdf_query_get_offset", 1 },
+  { "librdf_query_set_limit", 1 },
+  { "librdf_query_set_offset", 1 },
+  { "librdf_stream_get_context", 1 },
+  { "librdf_stream_get_object", 1 },
+  { NULL, 0 }
+};
+
+static int
+librdf_php_argument_is_not_null(const char* function, int argnum)
+{
+  int i;
+
+  for(i=0; librdf_php_not_null_arguments[i].function; i++) {
+    if(librdf_php_not_null_arguments[i].argnum == argnum &&
+       !strcmp(librdf_php_not_null_arguments[i].function, function))
+      return 1;
+  }
+  return 0;
+}
+
 static raptor_locator librdf_php_locator;
 static int librdf_php_log_level=0;
 static int librdf_php_log_code=0;

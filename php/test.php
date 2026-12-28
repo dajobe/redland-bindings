@@ -123,6 +123,68 @@ check(librdf_parser_guess_name2(null,'text/turtle',null,null) === null,
       'guess parser name with a null world is null');
 
 
+/* A null is rejected for every other argument where librdf would crash */
+function check_null_rejected($argnum, $function, ...$args) {
+  $message='';
+  try {
+    $function(...$args);
+  } catch (Throwable $e) {
+    $message=$e->getMessage();
+  }
+  check($message === "NULL value in argument $argnum of $function",
+        "$function: null in argument $argnum is rejected");
+}
+
+foreach (array('librdf_digest_final',
+               'librdf_digest_init',
+               'librdf_digest_to_string',
+               'librdf_iterator_get_context',
+               'librdf_iterator_get_object',
+               'librdf_log_message_code',
+               'librdf_log_message_facility',
+               'librdf_log_message_level',
+               'librdf_log_message_locator',
+               'librdf_log_message_message',
+               'librdf_model_transaction_commit',
+               'librdf_model_transaction_rollback',
+               'librdf_model_transaction_start',
+               'librdf_node_get_blank_identifier',
+               'librdf_node_get_literal_value_datatype_uri',
+               'librdf_node_is_blank',
+               'librdf_node_is_literal',
+               'librdf_node_is_resource',
+               'librdf_parser_get_accept_header',
+               'librdf_parser_get_namespaces_seen_count',
+               'librdf_query_get_limit',
+               'librdf_query_get_offset',
+               'librdf_stream_get_context',
+               'librdf_stream_get_object') as $function)
+  check_null_rejected(1, $function, null);
+foreach (array('librdf_parser_get_namespaces_seen_prefix',
+               'librdf_parser_get_namespaces_seen_uri',
+               'librdf_query_set_limit',
+               'librdf_query_set_offset') as $function)
+  check_null_rejected(1, $function, null, 0);
+
+$uri=librdf_new_uri($world,'http://example.org/');
+$digest=librdf_new_digest($world,'MD5');
+librdf_digest_init($digest);
+check_null_rejected(1, 'librdf_digest_update', null, 'abc', 3);
+check_null_rejected(1, 'librdf_digest_update_string', null, 'abc');
+check_null_rejected(2, 'librdf_digest_update_string', $digest, null);
+check_null_rejected(1, 'librdf_model_load', null, $uri, null, null, null);
+check_null_rejected(1, 'librdf_model_to_string', null, $uri, null, null, null);
+check_null_rejected(3, 'librdf_new_hash_from_array_of_strings',
+                    $world, 'memory', null);
+check_null_rejected(4, 'librdf_new_query', $world, 'sparql', null, null, null);
+librdf_free_uri($uri);
+
+/* and is still accepted where librdf allows it */
+check(librdf_iterator_end(null) === 1, 'a null iterator is at its end');
+check(librdf_stream_end(null) === 1, 'a null stream is at its end');
+check(librdf_free_digest(null) === null, 'free of a null digest does nothing');
+
+
 /* A length may be shorter than its string but not longer */
 function check_length_rejected($what, $function, ...$args) {
   $message='';
@@ -174,6 +236,16 @@ foreach (array(1, 5000) as $extra) {
 }
 /* A negative length becomes a very large size_t */
 check_length_rejected('digest update -1', 'digest_of', 'abc', -1);
+
+/* A null has no bytes so only a length of 0 is allowed */
+check(digest_of(null, 0) === md5(''), 'digest of a null with length 0');
+check_length_rejected('digest update of null', 'digest_of', null, 3);
+check_length_rejected('parse null into model',
+                      'librdf_parser_parse_counted_string_into_model',
+                      $parser, null, $length, $uri, $counted_model);
+check_length_rejected('parse null as stream',
+                      'librdf_parser_parse_counted_string_as_stream',
+                      $parser, null, $length, $uri);
 
 librdf_free_model($counted_model);
 librdf_free_storage($counted_storage);
