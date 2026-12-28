@@ -23,7 +23,7 @@ dnl
 dnl 
 
 
-AC_INIT([Redland librdf Language bindings],[1.0.17.2],[https://github.com/dajobe/redland-bindings/issues],[redland-bindings])
+AC_INIT([Redland librdf Language bindings],[1.0.18.1],[https://github.com/dajobe/redland-bindings/issues],[redland-bindings])
 AC_PREREQ([2.62])
 AC_CONFIG_SRCDIR(perl/example.pl)
 AC_REVISION($Revision$)dnl
@@ -377,7 +377,7 @@ AC_MSG_RESULT($with_perl $PERL_VERSION)
 if test $with_perl = yes && test "X$PERL_VERSION" = X; then
   AC_MSG_ERROR(Perl API enabled but no working Perl found - use --with-perl=PERL to set the command)
 fi
-dnl Version of the Perl modules as a number: 1.0.17.2 is 1.001702
+dnl Version of the Perl modules as a number: 1.0.18.1 is 1.001801
 PERL_MODULE_VERSION=`echo "$PACKAGE_VERSION" | $AWK -F. '{printf("%d.%02d%02d%02d\n", $1, $2, $3, $4)};'`
 AC_SUBST(PERL_MODULE_VERSION)
 AC_SUBST(PERL_VERSION)

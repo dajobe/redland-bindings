@@ -90,7 +90,7 @@ package RDF::Redland;
 
 use vars qw($VERSION $Debug $World $Error_Sub $Warning_Sub);
 
-# 1.0.17.2 is 1.001702.  This is a constant because the tools that read it
+# 1.0.18.1 is 1.001801.  This is a constant because the tools that read it
 # from this file, such as those of CPAN and RPM, do not run perl code.
 $VERSION='@PERL_MODULE_VERSION@';
 
