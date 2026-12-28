@@ -310,6 +310,7 @@ if test $with_php = yes; then
   fi
 
   dnl The module only loads into the PHP it was compiled for
+  php_command_version=
   if test "X$PHP" = X; then
     AC_MSG_WARN(No php command was found so the PHP tests cannot run - use --with-php=PHP to set the command)
     PHP=php
@@ -765,6 +766,36 @@ RAPTOR_LDFLAGS=`$PKG_CONFIG raptor2 --libs`
 RASQAL_LDFLAGS=`$PKG_CONFIG rasqal --libs`
 
 
+
+dnl 'make distcheck' builds and tests the languages of this build, with
+dnl the commands that were found or given for them
+DISTCHECK_LANGUAGE_FLAGS=
+for language in $languages; do
+  case $language in
+    lua)
+      DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS --with-lua=$LUA"
+      ;;
+    perl)
+      DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS --with-perl=$PERL"
+      ;;
+    php)
+      # Name the php command only if it was found and runs
+      if test "X$php_command_version" = X; then
+        DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS --with-php"
+      else
+        DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS --with-php=$PHP"
+      fi
+      DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS PHP_CONFIG=$PHP_CONFIG"
+      ;;
+    python)
+      DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS --with-python=$PYTHON"
+      ;;
+    ruby)
+      DISTCHECK_LANGUAGE_FLAGS="$DISTCHECK_LANGUAGE_FLAGS --with-ruby=$RUBY"
+      ;;
+  esac
+done
+AC_SUBST(DISTCHECK_LANGUAGE_FLAGS)
 
 dnl Checks for building sub-packages in sub directories
 SD="$languages"
